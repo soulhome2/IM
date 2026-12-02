@@ -326,6 +326,9 @@
     assert.eq(res.result.currentStepId, null);
     assert.eq(res.result.history.slice(-3).map((e) => e.action), ["answer", "macro", "finish"]);
     assert.eq(res.result.history.slice(-2)[0].args, { zone: 2 });
+    // evaluate финального шага — null: исхода по переходам у него нет; на это опирается перебор
+    // tools/check_scenario_states.mjs («завершён» — только на шаге без исхода)
+    assert.eq(S.evaluate(last, null), null, "evaluate финального шага — не null: переходы финального шага читаются");
 
     // Пропуск необязательного финального шага — тоже ответ: макрос запускается
     const skipScript = ex("04-suspicious-object.json");
