@@ -27,10 +27,8 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     steps:
       - uses: actions/checkout@v5
-      - name: Quint 0.33.0
-        run: |
-          npm install --prefix "$RUNNER_TEMP/quint" --no-audit --no-fund @informalsystems/quint@0.33.0
-          echo "$RUNNER_TEMP/quint/node_modules/.bin" >> "$GITHUB_PATH"
+      # Quint и вычислитель из кэша: сам quint качает его без токена и упирается в предел запросов GitHub
+      - uses: ./.github/actions/quint
       - name: Список порч — из этой машины
         run: python3 tools/gen_mutations.py
       - name: Каждую порчу ловит инвариант или сценарий

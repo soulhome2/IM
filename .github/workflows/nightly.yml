@@ -52,10 +52,8 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v5
-      - name: Quint 0.33.0
-        run: |
-          npm install --prefix "$RUNNER_TEMP/quint" --no-audit --no-fund @informalsystems/quint@0.33.0
-          echo "$RUNNER_TEMP/quint/node_modules/.bin" >> "$GITHUB_PATH"
+      # Quint и вычислитель из кэша: сам quint качает его без токена и упирается в предел запросов GitHub
+      - uses: ./.github/actions/quint
       - name: Модель собрана из этой машины
         run: node tools/gen_quint.mjs --check
       # Время каждого профиля — в журнале шага

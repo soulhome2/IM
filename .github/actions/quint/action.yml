@@ -1,0 +1,43 @@
+# Quint и его вычислитель на Rust — одним шагом для всех задач с моделью (checks, nightly, mutations-generated).
+#
+# Вычислитель quint при первом запуске скачивает сам, через api.github.com без токена. У запросов без токена предел —
+# около 60 в час на адрес, раннеры общие: в CI прогрев падал за секунды на нескольких частях сразу («quint не
+# запускается … runSimulator», 2026-12-02). Поэтому вычислитель лежит в кэше по своей версии, а при промахе
+# скачивается здесь — gh с токеном прогона. Версию вычислителя задаёт установленный quint
+# (QUINT_EVALUATOR_VERSION), папку — ~/.quint/rust-evaluator-<версия>, как ищет сам quint.
+name: Quint
+description: Quint заданной версии в PATH и его вычислитель на Rust из кэша
+inputs:
+  version:
+    description: Версия пакета @informalsystems/quint
+    default: "0.33.0"
+runs:
+  using: composite
+  steps:
+    - name: Quint ${{ inputs.version }}
+      id: quint
+      shell: bash
+      run: |
+        npm install --prefix "$RUNNER_TEMP/quint" --no-audit --no-fund "@informalsystems/quint@${{ inputs.version }}"
+        echo "$RUNNER_TEMP/quint/node_modules/.bin" >> "$GITHUB_PATH"
+        evaluator=$(node -p "require('$RUNNER_TEMP/quint/node_modules/@informalsystems/quint/dist/src/rust/binaryManager.js').QUINT_EVALUATOR_VERSION")
+        echo "evaluator=$evaluator" >> "$GITHUB_OUTPUT"
+    - name: Вычислитель quint — кэш
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.quint/rust-evaluator-${{ steps.quint.outputs.evaluator }}
+        key: quint-evaluator-${{ steps.quint.outputs.evaluator }}-${{ runner.os }}-${{ runner.arch }}
+    - name: Вычислитель quint — скачать с токеном
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        EVALUATOR: ${{ steps.quint.outputs.evaluator }}
+      run: |
+        dir="$HOME/.quint/rust-evaluator-$EVALUATOR"
+        mkdir -p "$dir"
+        gh release download "evaluator/$EVALUATOR" --repo quint-co/quint \
+          --pattern quint_evaluator-x86_64-unknown-linux-gnu.tar.gz --output - | tar -xz -C "$dir"
+        chmod +x "$dir/quint_evaluator"
+        "$dir/quint_evaluator" --help > /dev/null
