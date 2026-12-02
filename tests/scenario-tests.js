@@ -309,7 +309,7 @@
     assert.eq(answerOk(obj, o, "risk_factors", ["none_found"]).result.currentStepId, "low_risk_action");
   });
 
-  test("Финальный шаг: переходы и макросы на нём не читаются; флаги report и multitasking не исполняются", () => {
+  test("Финальный шаг: макрос default запускается, затем конец; следующий шаг и правила не читаются; флаги report и multitasking не исполняются (RULE-148)", () => {
     const script = ex("04-suspicious-object.json");
     let r = answerOk(script, S.start(script), "object_visible", "yes").result;
     r = answerOk(script, r, "risk_factors", ["wires_visible"]).result;
@@ -317,11 +317,27 @@
     r = answerOk(script, r, "high_risk_photo", att.id, { attachments: [att] }).result;
     const last = stepOf(script, "btn_close_high");
     Object.assign(last, { report: true, multitasking: true });
-    last.transitions.default = { goto: "object_visible", macro: { name: "НЕ_ЗАПУСКАТЬ", args: {} } };
+    last.transitions.default = { goto: "object_visible", macro: { name: "Вызвать наряд", args: { zone: 2 }, uid: "call-guard" } };
+    last.transitions.rules = [{ condition: { "==": [1, 1] }, goto: "object_visible", macro: { name: "НЕ_ЗАПУСКАТЬ", args: {} } }];
     const res = answerOk(script, r, "btn_close_high", null);
-    assert.eq(res.effects, []);
+    assert.eq(res.effects, [{ type: "macro", name: "Вызвать наряд", args: { zone: 2 }, stepId: "btn_close_high", uid: "call-guard" }]);
+    assert.eq(res.warnings, []);
     assert.ok(res.result.completedAt, "прохождение завершено");
-    assert.eq(res.result.history.slice(-2).map((e) => e.action), ["answer", "finish"]);
+    assert.eq(res.result.currentStepId, null);
+    assert.eq(res.result.history.slice(-3).map((e) => e.action), ["answer", "macro", "finish"]);
+    assert.eq(res.result.history.slice(-2)[0].args, { zone: 2 });
+
+    // Пропуск необязательного финального шага — тоже ответ: макрос запускается
+    const skipScript = ex("04-suspicious-object.json");
+    let q = answerOk(skipScript, S.start(skipScript), "object_visible", "yes").result;
+    q = answerOk(skipScript, q, "risk_factors", ["wires_visible"]).result;
+    const photo = stepOf(skipScript, "high_risk_photo");
+    photo.finish = true;
+    photo.transitions.default.macro = { name: "Вызвать наряд", args: {} };
+    const skipped = answerOk(skipScript, q, "high_risk_photo", null, { skip: true });
+    assert.eq(skipped.effects.map((e) => e.name), ["Вызвать наряд"]);
+    assert.eq(skipped.result.history.slice(-3).map((e) => e.action), ["skip", "macro", "finish"]);
+    assert.ok(skipped.result.completedAt, "пропуск финального шага завершает прохождение");
   });
 
   test("Ошибка вычисления и пустое условие — ложь; правила у типа без правил не читаются; переход на несуществующий шаг — остаёмся", () => {

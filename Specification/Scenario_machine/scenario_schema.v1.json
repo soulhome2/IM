@@ -90,7 +90,7 @@
     },
 
     "Target": {
-      "description": "Исход: куда дальше и какой макрос запустить. `goto` — id следующего шага; null — следующего шага нет, допустимо только у шага с `finish: true` (у него переходы и так не читаются).",
+      "description": "Исход: куда дальше и какой макрос запустить. `goto` — id следующего шага; null — следующего шага нет: у шага с `finish: true` только null, у остальных — только id (FINISH_STEP_HAS_GOTO, GOTO_NULL_WITHOUT_FINISH).",
       "type": "object",
       "required": ["goto", "macro"],
       "additionalProperties": false,
@@ -142,7 +142,7 @@
     },
 
     "StepBase": {
-      "description": "Поля любого шага. `revisitable` — можно ли вернуться на пройденный шаг и изменить ответ. `finish` — шаг последний: ответ на него завершает прохождение, его переходы не читаются. `report` и `multitasking` — флаги редактора продукта, МИ их не исполняет (README, профиль МИ).",
+      "description": "Поля любого шага. `revisitable` — можно ли вернуться на пройденный шаг и изменить ответ. `finish` — шаг последний: ответ на него запускает макрос `default` и завершает прохождение; правил и следующего шага у него нет (RULE-148). `report` и `multitasking` — флаги редактора продукта, МИ их не исполняет (README, профиль МИ).",
       "type": "object",
       "required": ["id", "type", "title", "description", "revisitable", "multitasking", "report", "finish", "transitions", "view"],
       "properties": {

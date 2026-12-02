@@ -86,7 +86,8 @@
     }
   }
 
-  // Первое правило с истинным условием, иначе default; у финального шага переходы не читаются — null
+  // Первое правило с истинным условием, иначе default; у финального шага правила и следующий шаг не читаются — null
+  // (его макрос default запускает follow, RULE-148)
   function evaluate(step, value) {
     if (step.finish) return null;
     const rules = WITH_RULES.includes(step.type) ? step.transitions.rules || [] : [];
@@ -176,20 +177,23 @@
   // withMacro = false — при переносе ответов: макрос уже был в другом инциденте
   function follow(script, step, value, at, withMacro) {
     const out = { finished: false, next: step.id, events: [], effects: [], warnings: [] };
-    const evaluated = evaluate(step, value);
-    if (!evaluated) {
-      out.finished = true;
-      out.events.push({ ts: at, stepId: step.id, action: "finish" });
-      return out;
-    }
-    const { outcome, ruleIndex } = evaluated;
-    if (outcome.macro && withMacro) {
-      const m = outcome.macro;
+    const runMacro = (m) => {
+      if (!m || !withMacro) return;
       const args = m.args && Object.keys(m.args).length ? { args: m.args } : {};
       out.events.push(Object.assign({ ts: at, stepId: step.id, action: "macro", name: m.name }, args));
       // uid — макрокоманда агента (D8 плана 82): её ставят агенту объекта; без uid макрос не исполняется
       out.effects.push(Object.assign({ type: "macro", name: m.name, args: m.args || {}, stepId: step.id }, m.uid ? { uid: m.uid } : {}));
+    };
+    if (step.finish) {
+      // Финальный шаг (RULE-148): макрос default, затем конец прохождения. Следующий шаг и правила не читаются —
+      // проверка сценария их не пропускает, а у сохранённых раньше они просто не действуют
+      runMacro(step.transitions && step.transitions.default && step.transitions.default.macro);
+      out.finished = true;
+      out.events.push({ ts: at, stepId: step.id, action: "finish" });
+      return out;
     }
+    const { outcome, ruleIndex } = evaluate(step, value);
+    runMacro(outcome.macro);
     const goto = outcome.goto;
     if (goto == null || goto === step.id) {
       // goto: null бывает только у финального шага — проверка сценария такое не пропускает

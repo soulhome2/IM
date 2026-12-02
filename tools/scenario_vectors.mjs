@@ -435,8 +435,11 @@ function uncovered(data) {
     if (v.op !== "answer" || !v.expect.ok) continue;
     const step = data.pool[v.script].steps.find((s) => s.id === v.call.stepId);
     if (step) types.add(step.type);
+    // RULE-148: ответ на финальный шаг запускает его макрос — хотя бы один вектор это показывает
+    if (step && step.finish && (v.expect.ok.macros || []).length) types.add("макрос финального шага");
   }
-  return [...REASONS.filter((r) => !reasons.has(r)).map((r) => `причина ${r}`), ...TYPES.filter((t) => !types.has(t)).map((t) => `тип шага ${t}`)];
+  const need = [...TYPES, "макрос финального шага"];
+  return [...REASONS.filter((r) => !reasons.has(r)).map((r) => `причина ${r}`), ...need.filter((t) => !types.has(t)).map((t) => t === "макрос финального шага" ? t : `тип шага ${t}`)];
 }
 
 /* ===== Запись ===== */

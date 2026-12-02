@@ -549,7 +549,11 @@
       "transitions": {
         "default": {
           "goto": null,
-          "macro": null
+          "macro": {
+            "name": "Вызвать наряд",
+            "args": {},
+            "uid": "showcase-call-guard"
+          }
         }
       }
     }

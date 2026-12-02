@@ -110,6 +110,8 @@ MUTATIONS = [
     ("datetime-iso-on-path", "app.js", '    if (step.type === "Datetime") return fmtWhen(entry.value);\n', "", "ui"),
     # Формат редактора продукта (Scenario_machine/CHANGELOG): финальный шаг, условие своего шага, операторы, Select, умолчания
     ("finish-step-reads-transitions", "scenario.js", "    if (step.finish) return null;\n", "", "scenario"),
+    ("finish-step-follows-transitions", "scenario.js", "    if (step.finish) {\n", "    if (false) {\n", "scenario"),
+    ("finish-macro-not-run", "scenario.js", "      runMacro(step.transitions && step.transitions.default && step.transitions.default.macro);\n", "", "scenario"),
     ("condition-context-lost", "scenario.js", 'if (step.type === "RadioButton") return { value: value == null ? null : value };', 'if (step.type === "RadioButton") return {};', "scenario"),
     ("in-standard", "scenario.js", 'logic.add_operation("in", (needle, haystack) => {', 'logic.add_operation("in_off", (needle, haystack) => {', "scenario"),
     ("eq-standard", "scenario.js", 'logic.add_operation("==", (a, b) => {', 'logic.add_operation("==_off", (a, b) => {', "scenario"),

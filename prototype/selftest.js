@@ -683,7 +683,7 @@
         document.head.appendChild(el);
       });
 
-    await step("Сценарий со всеми типами шагов (showcase машины сценариев) проходится в карточке: отметки, выбор, список, текст, дата и время, снимок, файл, кнопки (§14.5)", async () => {
+    await step("Сценарий со всеми типами шагов (showcase машины сценариев) проходится в карточке: отметки, выбор, список, текст, дата и время, снимок, файл, кнопки; макрос финального шага запускается (§14.5, RULE-148)", async () => {
       const stand = window.IM_SELFTEST_API;
       expect(stand, "нет служебных операций стенда в режиме самопроверки");
       if (!window.IM_SCENARIO_EXAMPLES) await loadScript("../tests/scenario-examples.js");
@@ -729,6 +729,12 @@
         expect(sc.result.completedAt, "сценарий не пройден до конца");
         const missed = ["Message", "RadioButton", "Checkbox", "Select", "Comment", "Image", "Datetime"].filter((x) => !seen.has(x));
         expect(!missed.length, `не встретились типы шагов: ${missed.join(", ")}`);
+        // Макрос финального шага запускается после ответа на него, перед концом прохождения (RULE-148)
+        const tail = sc.result.history.slice(-2).map((e) => `${e.stepId}:${e.action}`);
+        expect(tail.join(" ") === "btn_destructive:macro btn_destructive:finish", `конец журнала прохождения: ${tail.join(" ")}`);
+        const card = await stand.get(`/operator/incidents/${encodeURIComponent(guid)}`);
+        const launched = card.journal.filter((j) => j.templateKey === "workflow.journal.macro.launched").map((j) => j.vars.name);
+        expect(launched.includes("Вызвать наряд"), `макрос финального шага не запущен: ${launched.join(", ") || "нет запусков"}`);
         // Ответы «дата и время» на шагах пути — местными датой и временем, не строкой ISO (BUG-71)
         await click(root().querySelectorAll(".crumb")[0]);
         const iso = [...root().querySelectorAll(".crumb-ans")].map((x) => x.textContent).find((x) => /\d{4}-\d{2}-\d{2}T|\d{2}:\d{2}:\d{2}/.test(x));
@@ -4127,11 +4133,6 @@
         const dutyIds = [...$("statsDutyGroup").options].map((o) => o.value).filter(Boolean).join();
         expect(dutyIds === all.postDutyGroups.map((g) => g.id).concat("none").join(), `список дежурных групп: ${dutyIds}`);
         expect(tile("incidents").textContent === String(all.current.incidents), `«Инцидентов»: ${tile("incidents").textContent} вместо ${all.current.incidents}`);
-        await click($("statsPeriods").querySelector('[data-stats-period="today"]'));
-        await until(() => bars() && bars().dataset.statsGranularity === "hour", "«Сегодня» — не по часам");
-        const opIds = () => [...$("statsOperator").options].map((o) => o.value).filter(Boolean).join();
-        await until(() => opIds() === onlyToday.id, `операторы «Сегодня»: ${opIds()} вместо ${onlyToday.id}`);
-        stand.get = get;
         // Список «Оператор» — ровно operators последнего ответа (§23.3): закрывавшие за 7 дней, но не сегодня, уходят.
         // Кто закрывал сегодня, зависит от часа прогона: бывает, что те же, кто за 7 дней, и список, копящий людей
         // прошлых периодов, не отличить (выжившая порча stats-ui-operators-accumulate, CI 2026-12-02). Поэтому в ответе
@@ -4142,6 +4143,11 @@
           path === "/operator/supervisor/stats" && params && params.period === "today" && !params.result
             ? get(path, params).then((r) => Object.assign({}, r, { operators: [onlyToday] }))
             : get(path, params);
+        await click($("statsPeriods").querySelector('[data-stats-period="today"]'));
+        await until(() => bars() && bars().dataset.statsGranularity === "hour", "«Сегодня» — не по часам");
+        const opIds = () => [...$("statsOperator").options].map((o) => o.value).filter(Boolean).join();
+        await until(() => opIds() === onlyToday.id, `операторы «Сегодня»: ${opIds()} вместо ${onlyToday.id}`);
+        stand.get = get;
         // Фильтр «Результат»: числа — как у сервера с тем же фильтром
         await pick("statsResult", "false_alarm");
         const falseOnly = await get("/operator/supervisor/stats", { period: "today", result: "false_alarm" });
