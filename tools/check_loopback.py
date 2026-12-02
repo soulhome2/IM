@@ -24,7 +24,9 @@ import threading
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WAIT_SEC = 300
+# Время здесь настоящее, не ускоренное, как в --dump-dom: весь набор API шёл ~600 с на рабочей машине
+# (2026-12-02, 329 тестов), в CI — дольше. 300 с перестало хватать с ноября — отчёт не приходил, задача падала
+WAIT_SEC = 1500
 
 
 def main():

@@ -21,6 +21,7 @@ import { PROFILES } from "./quint_profiles.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const Q = path.join(ROOT, "Specification/Workflow_machine/quint");
 const MACHINE = JSON.parse(fs.readFileSync(path.join(ROOT, "Specification/Workflow_machine/workflow_schema.v1.json"), "utf8"));
+const POST_DEFAULTS = JSON.parse(fs.readFileSync(path.join(ROOT, "Specification/Workflow_machine/post-defaults.json"), "utf8"));
 const opt = (name, dflt) => (process.argv.find((a) => a.startsWith(`--${name}=`)) || `=${dflt}`).split("=").slice(1).join("=");
 const TRACES = Number(opt("traces", 300));
 const STEPS = Number(opt("steps", 40));
@@ -72,7 +73,7 @@ function decode(v) {
 const g = { console, TextEncoder, TextDecoder };
 g.window = g;
 vm.createContext(g);
-for (const f of ["prototype/vendor/cel-js/cel.js", "prototype/cel-runtime.js", "prototype/engine.js", "prototype/vendor/json-logic-js/logic.js", "prototype/scenario.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), g, { filename: f });
+for (const f of ["prototype/vendor/cel-js/cel.js", "prototype/cel-runtime.js", "prototype/engine.js", "prototype/vendor/json-logic-js/logic.js", "prototype/scenario.js", "prototype/post-settings.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), g, { filename: f });
 // Сценарий модели на настоящем исполнителе сценариев (PROC-79, Р9 б): линейный, s1 → s2, s2 финальный. Ответы,
 // перенос при объединении, «пройден» и прогресс — функции prototype/scenario.js, а не заглушка
 const SC = g.IMScenario;
@@ -95,7 +96,9 @@ const machines = new Map();
 function machineFor(s) {
   const key = JSON.stringify([s.escalation.enabled, s.escalation.onResolutionOverdue, s.escalation.levels, s.escalation.maxLevel, s.limits.maxActive, s.limits.maxOnHold]);
   if (!machines.has(key)) {
-    const w = JSON.parse(JSON.stringify(MACHINE));
+    // Машина с тем же стартовым набором поста, что у модели (tools/gen_quint.mjs): пунктов справочников причин в
+    // машине нет (решение 2026-11-15), без набора «Массовый сбой» и «Ложная тревога» не закрыть — cause_required
+    const w = JSON.parse(JSON.stringify(g.IMPostSettings.apply(MACHINE, POST_DEFAULTS)));
     Object.assign(w.escalation, { enabled: s.escalation.enabled, onResolutionOverdue: s.escalation.onResolutionOverdue });
     // Состав уровней и потолок — из истории: модель их перебирает (PROC-74)
     w.escalation.levels = s.escalation.levels.map((l) => ({ level: l.level, targetKind: l.targetKind, target: l.target, reactionSec: l.reactionSec }));

@@ -19,7 +19,7 @@
 - сервер один; второй экземпляр — только абзац «на будущее» (ниже);
 - группы пользователя берутся из справочника, как сейчас.
 
-**Повод:** [отчёт задачи 5 плана 79](../../.superpowers/sdd/79-plan-event-scheduler/task-5-report.md), раздел «Почему разбор медленный». После плана 79 такт разбирает ~1,3 перехода/с, долг 100 тыс. просроченных уйдёт за ~42 ч. На каждый переход `ticker.fire` строит новый мир (`operator/scheduler.go:473`, `NewSchedulerWorld` в `operator/scheduler_world.go:30`), в нём новый `NewAccessMemo`, и первый вопрос о доступе идёт в базу: `AccessMemo.Access` → `readKeys`/`readKnown` → `Store.AccessMatrix` (`storing/access_queries.go:100`, `WITH rules AS …`), 100–900 мс.
+**Повод:** отчёт задачи 5 плана 79 (`.superpowers/sdd/79-plan-event-scheduler/task-5-report.md`, только локально, в git не идёт), раздел «Почему разбор медленный». После плана 79 такт разбирает ~1,3 перехода/с, долг 100 тыс. просроченных уйдёт за ~42 ч. На каждый переход `ticker.fire` строит новый мир (`operator/scheduler.go:473`, `NewSchedulerWorld` в `operator/scheduler_world.go:30`), в нём новый `NewAccessMemo`, и первый вопрос о доступе идёт в базу: `AccessMemo.Access` → `readKeys`/`readKnown` → `Store.AccessMatrix` (`storing/access_queries.go:100`, `WITH rules AS …`), 100–900 мс.
 
 ## На какие образцы опираемся
 

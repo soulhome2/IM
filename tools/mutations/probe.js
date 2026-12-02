@@ -73,6 +73,14 @@
       const first = [...reason.options].find((o) => o.value && !o.disabled);
       if (first) reason.value = first.value;
     }
+    // Причина закрытия («Ложная тревога», «Массовый сбой», ТЗ-4) пуста, пока оператор не выберет: проба выбирает
+    // первую, которой не нужен комментарий
+    const cause = field("causeId");
+    if (cause && !cause.value) {
+      const def = (id) => Object.values(window.IM_WORKFLOW.reasonCatalogs).flatMap((c) => c.items || []).find((x) => x.id === id);
+      const first = [...cause.options].find((o) => o.value && !o.disabled && !(def(o.value) || {}).commentRequired);
+      if (first) cause.value = first.value;
+    }
     await click($("dialogConfirm"));
   }
 
@@ -230,6 +238,8 @@
     async holdBreach() {
       const id = await claimFirst();
       await click(anyBtn(root(), "hold"));
+      // Причины в форме — по алфавиту (решение 2026-11-15): короткую причину мутации выбрать явно, первая — из набора поста
+      field("reasonId").value = "probe_short";
       await confirm();
       await wait(3500);
       await setFilter("mine");
@@ -253,8 +263,8 @@
       await click(btn($("eventsList"), "view", id));
       const opened = mode() === "work";
       await wait(4500);
-      const toasts = [...$("toasts").children].map((x) => x.textContent).join(" | ");
-      const escalated = toasts.includes("Автоэскалация");
+      // О чужом и автоматическом переходе — запись колокольчика, не всплывающее сообщение (план 87)
+      const escalated = [...$("bellList").querySelectorAll("[data-notice]")].some((li) => li.textContent.includes("Автоэскалация"));
       return [opened && escalated && mode() === "work", `автоэскалация: ${escalated}, карточка открыта: ${mode() === "work"}`];
     },
     // Новый не взяли: ступень 1 — Петрова, ступень 2 — моя группа; принимаю и он мой
@@ -682,7 +692,7 @@
       await stand.raw("POST", `/test/operators/petrova/incidents/${fire}/transitions/claim`, { formValues: {}, surface: "card" });
       const got = [];
       server.subscribe((m) => got.push(m));
-      const closed = await stand.raw("POST", `/test/operators/petrova/incidents/${fire}/transitions/close`, { formValues: { resultId: "false_alarm", comment: "проба" }, surface: "card" });
+      const closed = await stand.raw("POST", `/test/operators/petrova/incidents/${fire}/transitions/close`, { formValues: { resultId: "false_alarm", causeId: window.IM_WORKFLOW.reasonCatalogs.false_alarm_cause.items[0].id, comment: "проба" }, surface: "card" });
       await new Promise((r) => setTimeout(r, 100));
       const notices = got.filter((m) => m.type === "incident.sibling_closed").length;
       return [merged.status === 200 && closed.status === 200 && notices === 0, `объединение ${merged.status}, закрытие ${closed.status}; incident.sibling_closed мне: ${notices}`];

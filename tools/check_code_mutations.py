@@ -575,8 +575,10 @@ def run_tests(site, kind, profile, failfast=False, first=None):
     shutil.rmtree(profile, ignore_errors=True)
     first_failed = None
     # Полный набор API идёт ~2 мин на свободной машине, в CI — дольше; полный набор идёт и при failfast, если порча
-    # выжила: 240 с в CI не хватало — выжившие порчи генератора выходили «тесты не запустились» (PROC-76)
-    limit = 600
+    # выжила: 240 с в CI не хватало — выжившие порчи генератора выходили «тесты не запустились» (PROC-76). С ноября
+    # 2026 не хватало и 600 с: полный набор API без порчи — ~300 с на 16 ядрах рядом с другим Chrome (2026-12-02), на
+    # раннере в 4 ядра рядом с двумя Chrome порч контроль не укладывался — части выходили недействительными
+    limit = 1500
     if kind == "api":
         query = "&".join((["failfast"] if failfast else []) + ([f"first={quote(first)}"] if first else []))
         page = chrome(f"file://{site}/tests/api.html" + (f"?{query}" if query else ""), profile, 120000, limit)

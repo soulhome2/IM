@@ -60,7 +60,7 @@ Production-кода нет. Обзор и порядок чтения — [READM
 
 Карта кода — `graphify-out/` (в git не идёт; ставится `uv tool install graphifyy`, затем `graphify install`). Нет папки — собрать: `graphify update .` (только код, без LLM, секунды). Что не берётся в граф — `.graphifyignore`: собранные файлы, `vendor/`, архив правил.
 
-- Перед поиском по исходникам — `graphify-out/GRAPH_REPORT.md`: узлы-хабы и сообщества.
+- Перед поиском по исходникам — `GRAPH_REPORT.md` в `graphify-out/`: узлы-хабы и сообщества.
 - Вопросы «как связаны X и Y» — `graphify query "…"`, `graphify path "A" "B"`, `graphify explain "X"`, а не grep.
 - Граф — подсказка, источник истины по-прежнему правила и машина (выше). Устарел — сравнить коммит в `GRAPH_REPORT.md` с `git rev-parse HEAD`; после правок кода — `graphify update .`.
 - Смысл документов (`.md`) граф без LLM не извлекает — только заголовки. Полная сборка с документами — `/graphify .`, она тратит токены: только по просьбе.

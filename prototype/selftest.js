@@ -4129,10 +4129,19 @@
         expect(tile("incidents").textContent === String(all.current.incidents), `«Инцидентов»: ${tile("incidents").textContent} вместо ${all.current.incidents}`);
         await click($("statsPeriods").querySelector('[data-stats-period="today"]'));
         await until(() => bars() && bars().dataset.statsGranularity === "hour", "«Сегодня» — не по часам");
-        // Список «Оператор» — ровно operators последнего ответа (§23.3): закрывавшие за 7 дней, но не сегодня, уходят
-        const today = await get("/operator/supervisor/stats", { period: "today" });
         const opIds = () => [...$("statsOperator").options].map((o) => o.value).filter(Boolean).join();
-        await until(() => opIds() === today.operators.map((o) => o.id).join(), `операторы «Сегодня»: ${opIds()} вместо ${today.operators.map((o) => o.id).join()}`);
+        await until(() => opIds() === onlyToday.id, `операторы «Сегодня»: ${opIds()} вместо ${onlyToday.id}`);
+        stand.get = get;
+        // Список «Оператор» — ровно operators последнего ответа (§23.3): закрывавшие за 7 дней, но не сегодня, уходят.
+        // Кто закрывал сегодня, зависит от часа прогона: бывает, что те же, кто за 7 дней, и список, копящий людей
+        // прошлых периодов, не отличить (выжившая порча stats-ui-operators-accumulate, CI 2026-12-02). Поэтому в ответе
+        // «Сегодня» — один оператор, которого за 7 дней нет
+        expect(all.operators.length > 0, "за 7 дней никто не закрывал — список «Оператор» не проверить");
+        const onlyToday = { id: "selftest-only-today", name: "Только сегодня" };
+        stand.get = (path, params) =>
+          path === "/operator/supervisor/stats" && params && params.period === "today" && !params.result
+            ? get(path, params).then((r) => Object.assign({}, r, { operators: [onlyToday] }))
+            : get(path, params);
         // Фильтр «Результат»: числа — как у сервера с тем же фильтром
         await pick("statsResult", "false_alarm");
         const falseOnly = await get("/operator/supervisor/stats", { period: "today", result: "false_alarm" });
