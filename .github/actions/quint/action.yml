@@ -24,7 +24,7 @@ runs:
         echo "evaluator=$evaluator" >> "$GITHUB_OUTPUT"
     - name: Вычислитель quint — кэш
       id: cache
-      uses: actions/cache@v4
+      uses: actions/cache@v5
       with:
         path: ~/.quint/rust-evaluator-${{ steps.quint.outputs.evaluator }}
         key: quint-evaluator-${{ steps.quint.outputs.evaluator }}-${{ runner.os }}-${{ runner.arch }}
