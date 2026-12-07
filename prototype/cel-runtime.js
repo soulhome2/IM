@@ -168,6 +168,49 @@
     own(spec.world).forEach(([name, f]) => {
       if (f.ref != null) worldRefs[name] = compile(`cel.world.${name}.ref`, Object.assign({ incidents: "list<Incident>" }, Object.fromEntries(own(f.params))), f.ref, f.returns);
     });
+    // Определения и факты мира со ссылкой (ref) вызывают друг друга, но не по кругу (CEL.md): петля дала бы
+    // бесконечное вычисление условия. Граф вызовов — по дереву разбора; первая найденная петля — ошибка машины
+    // с её путём. Так же проверяет сервер (checkCycles)
+    function callsOf(n, out) {
+      if (!n || typeof n !== "object") return out;
+      if (Array.isArray(n)) n.forEach((a) => callsOf(a, out));
+      else if (n.op === "call") {
+        out.add(n.args[0]);
+        callsOf(n.args[1], out);
+      } else if (n.args !== undefined) callsOf(n.args, out);
+      return out;
+    }
+    const callGraph = {};
+    const nodeWhere = {};
+    Object.entries(defs).forEach(([name, fn]) => {
+      nodeWhere[name] = `cel.definitions.${name}`;
+      callGraph[name] = fn && fn.ast ? [...callsOf(fn.ast, new Set())] : [];
+    });
+    Object.entries(worldRefs).forEach(([name, fn]) => {
+      nodeWhere[name] = `cel.world.${name}.ref`;
+      callGraph[name] = fn && fn.ast ? [...callsOf(fn.ast, new Set())] : [];
+    });
+    const color = {};
+    function findLoop(name, path) {
+      color[name] = 1;
+      for (const next of callGraph[name].filter((c) => c in nodeWhere)) {
+        if (color[next] === 1) return path.slice(path.indexOf(next)).concat(next);
+        if (!color[next]) {
+          const loop = findLoop(next, path.concat(next));
+          if (loop) return loop;
+        }
+      }
+      color[name] = 2;
+      return null;
+    }
+    for (const name of Object.keys(callGraph)) {
+      if (color[name]) continue;
+      const loop = findLoop(name, [name]);
+      if (loop) {
+        errors.push(`${nodeWhere[loop[0]]}: вызывают друг друга по кругу: ${loop.join(" → ")}`);
+        break;
+      }
+    }
 
     // Условия реестра с expr. Аргумент типа setting — путь к настройке: в выражение приходит её значение;
     // usage — поля самого условия в переходе (scopeRule у hasScopedPermission). failVars — подстановки

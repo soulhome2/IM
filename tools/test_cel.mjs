@@ -65,6 +65,32 @@ function world(cel) {
   return { x, store, scope };
 }
 
+test("определения по кругу — ошибка загрузки, с путём петли", () => {
+  const loop = (defs) => {
+    const w = structuredClone(W);
+    Object.assign(w.cel.definitions, defs);
+    return IMCel.create(w).errors.filter((e) => e.includes("по кругу"));
+  };
+  const two = loop({
+    _loopA: { params: { x: "Incident" }, returns: "bool", expr: "_loopB(x)" },
+    _loopB: { params: { x: "Incident" }, returns: "bool", expr: "x.owner == '' || _loopA(x)" },
+  });
+  ok(two.length === 1 && two[0].includes("_loopA → _loopB → _loopA"), `две в петле: ${two.join("; ")}`);
+  const self = loop({ _loopSelf: { params: { x: "Incident" }, returns: "bool", expr: "x.owner == '' || _loopSelf(x)" } });
+  ok(self.length === 1 && self[0].includes("_loopSelf → _loopSelf"), `сама себя: ${self.join("; ")}`);
+  const chain = loop({
+    _chainA: { params: { x: "Incident" }, returns: "bool", expr: "_chainB(x) && _chainB(x)" },
+    _chainB: { params: { x: "Incident" }, returns: "bool", expr: "unowned(x)" },
+  });
+  ok(chain.length === 0, `цепочка без петли — не ошибка: ${chain.join("; ")}`);
+  // Петля через факт мира со ссылкой: incidentById.ref вызывает byId, byId — снова incidentById
+  const w = structuredClone(W);
+  w.cel.definitions.byId = Object.assign({}, w.cel.definitions.byId, { expr: "size(xs) == 0 ? incidentById(id) : xs.filter(e, e.id == id)" });
+  const viaWorld = IMCel.create(w).errors.filter((e) => e.includes("по кругу"));
+  ok(viaWorld.length === 1 && viaWorld[0].includes("byId") && viaWorld[0].includes("incidentById"), `через факт мира: ${viaWorld.join("; ")}`);
+  ok(loop({}).length === 0, "в машине петли нет");
+});
+
 test("let — снимок: запись после let значение не меняет", () => {
   const cel = IMCel.create(
     machine({
