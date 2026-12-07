@@ -65,7 +65,7 @@
 <main>
 
 <h1>Профиль «инцидент» на job: четыре просьбы к автору</h1>
-<p class="sub">Продолжение <a href="spike-escalation.html">пробного разбора эскалации</a>. Строится на сравнении с нормами AGT A/01.1 и ядром job P/13 и учитывает разбор предложения глазами автора платформы (<a href="agents/4-author-critique.md">agents/4-author-critique.md</a>). Данные платформы на странице — наши наброски по нормам, вычислителем не проверены. Платформа — коммит <code>c1f8032f87</code>.</p>
+<p class="sub">Продолжение <a href="spike-escalation.html">пробного разбора эскалации</a>. Строится на сравнении с нормами AGT A/01.1 и ядром job P/13 и учитывает разбор предложения глазами автора платформы (<a href="agents/4-author-critique.md">agents/4-author-critique.md</a>). Данные платформы на странице — наши наброски по нормам, вычислителем не проверены. Платформа — коммит <code>13a3fc8127</code>: нормы <code>Platform/</code> и пакеты Среза 1 (<code>decisions-agt/openspec/pilot/</code>; описаны и приняты, в нормы не перенесены, кода нет).</p>
 
 <div class="lead"><b>Коротко.</b>
 <ul>
@@ -84,7 +84,7 @@
     <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d1d1b"/></marker></defs>
     <rect x="20" y="20" width="320" height="210" rx="10" fill="#efeee9" stroke="#6b6b66"/>
     <text x="180" y="46" text-anchor="middle" font-size="15" font-weight="600">AGT, нормы A/01.1</text>
-    <text x="180" y="72" text-anchor="middle" font-size="13">реестр R124 — ≈70 имён</text>
+    <text x="180" y="72" text-anchor="middle" font-size="13">реестр — ≈80 имён</text>
     <text x="180" y="98" text-anchor="middle" font-size="12" fill="#6b6b66">нормативы по полосе приоритета</text>
     <text x="180" y="116" text-anchor="middle" font-size="12" fill="#6b6b66">и уровню (R114)</text>
     <text x="180" y="140" text-anchor="middle" font-size="12" fill="#6b6b66">next_level_exists, level_target_can_accept,</text>
@@ -103,8 +103,8 @@
     <text x="580" y="116" text-anchor="middle" font-size="12" fill="#6b6b66">по приоритету и уровню…</text>
     <text x="580" y="140" text-anchor="middle" font-size="12" fill="#6b6b66">…а форма таймера P/13.4 —</text>
     <text x="580" y="158" text-anchor="middle" font-size="12" fill="#6b6b66">только {after: N}</text>
-    <text x="580" y="186" text-anchor="middle" font-size="12" fill="#b3412f">«не расширять реестр</text>
-    <text x="580" y="204" text-anchor="middle" font-size="12" fill="#b3412f">предметными именами» (AGTD.9:99)</text>
+    <text x="580" y="186" text-anchor="middle" font-size="12" fill="#b3412f">«не расширять реестр скрытыми</text>
+    <text x="580" y="204" text-anchor="middle" font-size="12" fill="#b3412f">предметными эффектами» (AGTD.9:99)</text>
 
     <line x1="735" y1="125" x2="815" y2="125" stroke="#1d1d1b" marker-end="url(#m1)"/>
 
@@ -112,13 +112,13 @@
     <text x="950" y="46" text-anchor="middle" font-size="15" font-weight="600">профиль «инцидент»</text>
     <text x="950" y="80" text-anchor="middle" font-size="13">куда положить</text>
     <text x="950" y="98" text-anchor="middle" font-size="13">свои правила?</text>
-    <text x="950" y="130" text-anchor="middle" font-size="12" fill="#6b6b66">в реестр — нельзя (AGTD.9:99)</text>
+    <text x="950" y="130" text-anchor="middle" font-size="12" fill="#6b6b66">скрыто в реестр — нельзя (AGTD.9:99)</text>
     <text x="950" y="150" text-anchor="middle" font-size="12" fill="#6b6b66">выражением — нельзя (R032)</text>
     <text x="950" y="170" text-anchor="middle" font-size="12" fill="#6b6b66">в run — не атомарно</text>
     <text x="950" y="204" text-anchor="middle" font-size="12" fill="#b3412f">«профиль не исполняется»</text>
     <text x="950" y="220" text-anchor="middle" font-size="11" fill="#6b6b66">im-machine-map.md:22</text>
   </svg>
-  <p style="margin-top:8px">Это и есть настоящая проблема — не «закрытые формы плохи», а <b>профилю некуда положить свои правила</b>: реестр job расширять предметными именами нельзя, выражением — нельзя, программа run не атомарна с переходом. Автор сам назвал рост реестра AGT ценой («около 40 стражей и 30 эффектов», пакет 0020).</p>
+  <p style="margin-top:8px">Это и есть настоящая проблема — не «закрытые формы плохи», а <b>профилю некуда положить свои правила</b>: реестр job нельзя расширять «скрытыми предметными эффектами» (AGTD.9:99), выражением — нельзя, программа run не атомарна с переходом. Автор сам назвал рост реестра AGT ценой («около 40 стражей и 30 эффектов», пакет 0020); сейчас в реестре AGT 44 условия и 38 эффектов (<code>AGT/01-agt/forms/lifecycle-registry.tsv</code>). Там же автор пишет и то, что работает на наши просьбы 1–2: «Уровень и условия — данные профиля; назначение проверяет job» (AGTD.9:100).</p>
 </div>
 
 <h3>Запрет на выражения и его причины</h3>
@@ -246,7 +246,7 @@ norms:                            # данные процесса, правит 
       <p class="who">Ответ <b>трёхзначный</b>: да / нет / неизвестно. «Неизвестно» у ручного ребра — отказ (<code>503</code> или отказ с именем), у ребра срока — ребро в этом проходе не применяется. Прочитанное — снимок в факте перехода. Образец — служебное ребро <code>assign</code>, которое уже читает состав группы в P/08 и присутствие в P/07 (<code>13.3-job.norms.md:139-146</code>).</p>
     </div>
   </div>
-  <p>≈70 имён AGT сжимаются примерно до 25. Чужие чтения остаются у платформы, а не в выражениях. Нужны и правки вне job: право третьего лица на предмет (P/17 PN16), различие «вышел / молчит» (PN15).</p>
+  <p>≈80 имён AGT сжимаются примерно до 25. Чужие чтения остаются у платформы, а не в выражениях. Нужны и правки вне job: право третьего лица на предмет (P/17 PN16), связь присутствия с работой (PN15; само различие «вышел / молчит» в пакете P/07 уже описано).</p>
 </div>
 
 <!-- ASK 4 -->
@@ -285,6 +285,16 @@ edges:
 </div>
 
 <!-- ======================= 4 ======================= -->
+<h3>Где просьбы сейчас</h3>
+<p>На коммите <code>13a3fc8127</code> ни одна из четырёх просьб не выполнена — ни в нормах, ни в пакетах Среза 1:</p>
+<ul>
+  <li><b>1.</b> Форма таймера — по-прежнему абсолютное время или <code>{after: N}</code>, ссылки на норматив нет (<code>13.4-job.norms.md</code> R007; пакет <code>p13/ADR/contracts/deadlines.md:83</code>). Календарь рабочих часов в пакете P/11 есть, но только для шагов записи базы: таймеры job «do not move here» (<code>p11/ADR/contracts/calendar.md:8</code>).</li>
+  <li><b>2.</b> Реестр P/13 — те же 5 условий и 10 эффектов; общих эффектов и таблицы решений нет. Близкая форма есть в другом месте — шаг записи P/11 меняет статус записи базы с полями (<code>p11/ADR/contracts/record-effect.md:12</code>), но это путь записей базы, не работы job.</li>
+  <li><b>3.</b> Вопросов «может ли другой принять», «на месте ли он» нет. Изменилось только <code>subject_visible_to_caller</code>: видимость предмета для вызывающего судит подсистема-владелец единицы.</li>
+  <li><b>4.</b> R032 не менялся (<code>01.1-agt.norms.md:667-669</code>); выражений в данных процесса нет ни в одном пакете.</li>
+</ul>
+<p>Зато в пакете P/13 уже описаны общие механизмы, на которые опираются наши разборы: связи работ, в том числе <code>duplicate</code> — аналог нашего объединения, и <code>reopen</code> новой волной (<code>discussion-links-journals.md:107-128</code>); сигналы человеку <code>alert</code>, <code>sibling_closed</code>, <code>card_evicted</code> со звуком, которые поднимает job (<code>operations-and-signals.md:51-55</code>).</p>
+
 <h2>4. Пилот — 12 «чистых» условий</h2>
 <p>Из 41 условия переходов МИ (в реестре 43, два ни в одном переходе не стоят) 7 уже выразимы средствами job. Оставшиеся 34 по источнику данных (<a href="agents/2-cel-world.md">agents/2-cel-world.md</a>):</p>
 <div class="split3">
@@ -298,9 +308,9 @@ edges:
 <table>
   <tr><th style="width:32%">Условие МИ</th><th>Почему не закрыто</th><th style="width:22%">Куда</th></tr>
   <tr><td>Пороги молчания оператора (300 и 1200 с)</td><td>P/07 отдаёт только факт тишины по постоянной платформы 45 с</td><td>срок по полю сессии P/07 плюс параметр процесса (как A/01.1-R123)</td></tr>
-  <tr><td>«Вышел из системы» отдельно от «отошёл»</td><td>У P/07 одно значение <code>away</code></td><td>P/17 PN15</td></tr>
-  <tr><td>Доступ третьего лица к предмету (9 условий)</td><td>Нормирован только доступ вызывающего</td><td>P/17 PN16 + просьба 3</td></tr>
-  <tr><td>Переоткрытие, комментарий к закрытому</td><td>Из состояния <code>final</code> рёбер нет (<code>13.1-job.norms.md:169-170</code>)</td><td>P/17: новый цикл работ (<code>reopen</code> в карте автора)</td></tr>
+  <tr><td>«Вышел из системы» отдельно от «отошёл»</td><td>В нормах P/07 одно значение <code>away</code>. В пакете P/07 Среза 1 выход, тишина и просроченный перерыв уже разные события (<code>presence.exit</code>, <code>presence.silent</code>, <code>presence.break_overdue</code>); связи с работой нет</td><td>P/17 PN15, остаток</td></tr>
+  <tr><td>Доступ третьего лица к предмету (9 условий)</td><td>Нормирован только доступ вызывающего. В пакете P/13 видимость предмета теперь судит подсистема-владелец единицы (право на камеру — в <code>cam</code>, <code>work-admission.md:65</code>); для третьего лица — по-прежнему ничего</td><td>P/17 PN16 + просьба 3</td></tr>
+  <tr><td>Переоткрытие, комментарий к закрытому</td><td>Из состояния <code>final</code> рёбер нет (<code>13.1-job.norms.md:169-170</code>)</td><td>Пакет P/13: общий <code>reopen</code> — новая волна в той же цепочке (<code>discussion-links-journals.md:122-128</code>); окно и политика — данные профиля</td></tr>
   <tr><td>Отсоединение — правка основного (<code>primaryEditable</code>)</td><td>Противоречит P/13.3-R013: для <code>detach</code> основную «читать не требуется»</td><td>согласовать правило</td></tr>
   <tr><td>Права по ключу действия (<code>incident:accept</code>, <code>transfer:own/any</code>)</td><td>У платформы права — уровни доступа и операции вида</td><td>открытый набор операций, объявляемый процессом</td></tr>
   <tr><td>«Есть ли кому передать» (<code>hasTransferTarget</code>)</td><td>Перебор людей в условии — дорого и против правил чтения</td><td>список для формы (PN13, PN16), а не условие</td></tr>
@@ -338,7 +348,7 @@ edges:
 <p style="margin:0">Шаги 1–3 закрывают эскалацию МИ без единого выражения. Машина, векторы и модель Quint МИ — готовые входные данные для проверки профиля.»</p>
 </div>
 
-<p class="src" style="margin-top:24px">Источники. МИ: <code>Specification/Workflow_machine/workflow_schema.v1.json</code> (таймер <code>reaction</code>, раздел <code>escalation</code>, <code>registries.guards</code>, <code>cel.definitions</code>). Платформа, коммит <code>c1f8032f87</code>: <code>AGT/01-agt/spec/01.1-agt.norms.md</code> (R021, R032 :667-669, R114 :738, R117 :747, R124 :768); <code>Platform/13-job/forms/lifecycle-registry.tsv</code>; <code>Platform/13-job/ru/spec/13.1-job.norms.md</code> N1.3, :169-170, :216; <code>13.3-job.norms.md</code> :139-146, :171-174; <code>13.4-job.norms.md</code> N1.1; <code>decisions/0092</code>, <code>0120</code>; <code>decisions-agt/openspec/pilot/p17/ADR/contracts/im-machine-map.md</code> :22, <code>operator-ui.md</code> :37; пакет 0020 <code>design.md</code> :56, :260, :271; <code>decisions/journal/agt/2026-12-02-AGTD.9-…</code> :99. Разборы агентов: <a href="agents/1-why-closed.md">почему закрытые формы</a>, <a href="agents/2-cel-world.md">мир для 34 условий</a>, <a href="agents/3-effects.md">32 эффекта</a>, <a href="agents/4-author-critique.md">критика глазами автора</a>.</p>
+<p class="src" style="margin-top:24px">Источники. МИ: <code>Specification/Workflow_machine/workflow_schema.v1.json</code> (таймер <code>reaction</code>, раздел <code>escalation</code>, <code>registries.guards</code>, <code>cel.definitions</code>). Платформа, коммит <code>13a3fc8127</code>: <code>AGT/01-agt/spec/01.1-agt.norms.md</code> (R021, R032 :667-669, R114 :738, R117 :747, R124 :768); <code>Platform/13-job/forms/lifecycle-registry.tsv</code>; <code>Platform/13-job/ru/spec/13.1-job.norms.md</code> N1.3, :169-170, :216; <code>13.3-job.norms.md</code> :139-146, :171-174; <code>13.4-job.norms.md</code> N1.1; <code>decisions/0092</code>, <code>0120</code>; <code>decisions-agt/openspec/pilot/p17/ADR/contracts/im-machine-map.md</code> :22, <code>operator-ui.md</code> :37; пакет 0020 <code>design.md</code> :56, :260, :271; <code>decisions/journal/agt/2026-12-02-AGTD.9-…</code> :99–100; <code>AGT/01-agt/forms/lifecycle-registry.tsv</code>; пакеты Среза 1 <code>pilot/p13/ADR/</code> (<code>contracts/deadlines.md</code> :83, <code>discussion-links-journals.md</code> :107–128, <code>operations-and-signals.md</code> :51–55, <code>work-admission.md</code> :65), <code>pilot/p07/ADR/specs/human-sessions-and-sources/spec.md</code> :899, <code>pilot/p11/ADR/contracts/calendar.md</code>. Разборы агентов: <a href="agents/1-why-closed.md">почему закрытые формы</a>, <a href="agents/2-cel-world.md">мир для 34 условий</a>, <a href="agents/3-effects.md">32 эффекта</a>, <a href="agents/4-author-critique.md">критика глазами автора</a>.</p>
 
 </main>
 </body>

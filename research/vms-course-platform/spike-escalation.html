@@ -255,7 +255,7 @@ deadline: { sub: job, rows: works,
   instance: /timers/reaction_0/instance, grace: /timers/reaction_0/grace }
 then:
   - { sub: job, action: transition, target: { from_event: true },
-      params: { edge: escalate_l1 } }   # адресата так передать нельзя: правило разделения
+      params: { edge: escalate_l1 } }   # адресата так не передать: в P/13 нет эффекта, который берёт его из вызова
   - { sub: auto, action: alarm, target: …, text: "Эскалация: уровень 1" }</pre>
   </div>
 </div>
@@ -271,7 +271,7 @@ then:
   <tr><td>Карточку у прежнего адресата закрыть</td><td class="ok">ложится</td><td>Наша страница по событию из потока — код фронта, не сервера.</td></tr>
   <tr><td>Уровни эскалации</td><td class="mid">иначе</td><td>В ядре P/13 у таймера одно ребро и эффекта «номер уровня» нет → каждый уровень становится состоянием, таймером и ребром. В AGT A/01.1 уровень — поле работы, эскалация — одно ребро (R117, R124); в P/13 это не перенесено.</td></tr>
   <tr><td>Админ меняет число уровней или их сроки</td><td class="mid">иначе</td><td>Сейчас — правка настройки. На платформе — новая ревизия процесса (меняется сама машина) плюс правка сценариев auto.</td></tr>
-  <tr><td>Кто адресат уровня</td><td class="no">нет в P/13</td><td><code>assign_addressee</code> в P/13 — выбор человека из группы самим job, переадресации на уровень нет. Передавать адресата параметром сценария auto нельзя: правило разделения. В A/01.1 — эффект <code>set_addressee_level</code>.</td></tr>
+  <tr><td>Кто адресат уровня</td><td class="no">нет в P/13</td><td><code>assign_addressee</code> в P/13 — выбор человека из группы самим job, переадресации на уровень нет. Эффекта, который ставит адресата из параметра вызова, в P/13 нет: auto решает, когда и что вызвать, а кто делает — дело job (<code>11-auto/README.md:17</code>). В A/01.1 — эффект <code>set_addressee_level</code>.</td></tr>
   <tr><td>Оповещение нового адресата</td><td class="mid">частично</td><td>Шаг auto <code>alarm</code> или <code>escalate</code> — общая тревога, а не наше адресное оповещение со звуком.</td></tr>
   <tr><td>Срок реакции по приоритету и уточнениям (240 / 300 / 420 / 900 с)</td><td class="no">нет в форме</td><td>P/13.3 требует нормативы по приоритету и уровню, но форма таймера P/13.4 — одна константа <code>{after: N}</code>. В A/01.1-R114 — нормативы по полосе приоритета и уровню.</td></tr>
   <tr><td>«Адресат уровня может принять» (права, доступ к камере)</td><td class="no">нет в P/13</td><td>В реестре P/13 нет; в A/01.1 — <code>level_target_can_accept</code> с пропуском уровня (R117). Эскалация уйдёт тому, кто не может взять.</td></tr>
@@ -287,7 +287,7 @@ then:
   <li><b>Упирается всё в неперенесённое из AGT в job:</b> срок по нормативу с уточнениями, «адресат уровня может принять», адресат уровня. Как закрыть — <a href="cel-three-gaps.html">четыре просьбы</a>; эскалацию закрывают три из них, без выражений.</li>
 </ul>
 
-<p class="sub" style="margin-top:28px">Источники: машина МИ — <code>Specification/Workflow_machine/workflow_schema.v1.json</code>; платформа (коммит <code>c1f8032f87</code>) — <code>Platform/13-job/ru/spec/13.1-job.norms.md</code> (машина как данные), <code>13.4-job.norms.md</code> N1.1 (таймеры), <code>13-job/spec/13-job.api.openapi.yaml</code> (дверь перехода), <code>11-auto/ru/spec/11.1-auto.norms.md</code> N1.1, N1.4, N1.6 (сценарий, срок, шаги). Данные платформы на этой странице написаны нами и вычислителем не проверены.</p>
+<p class="sub" style="margin-top:28px">Источники: машина МИ — <code>Specification/Workflow_machine/workflow_schema.v1.json</code>; платформа (коммит <code>13a3fc8127</code>) — <code>Platform/13-job/ru/spec/13.1-job.norms.md</code> (машина как данные), <code>13.4-job.norms.md</code> N1.1 (таймеры), <code>13-job/spec/13-job.api.openapi.yaml</code> (дверь перехода), <code>11-auto/ru/spec/11.1-auto.norms.md</code> N1.1, N1.4, N1.6 (сценарий, срок, шаги). Данные платформы на этой странице написаны нами и вычислителем не проверены.</p>
 
 </main>
 </body>
