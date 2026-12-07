@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Профиль «инцидент» на job: четыре просьбы к автору</title>
+<style>
+  :root { --bg:#fafaf8; --ink:#1d1d1b; --muted:#6b6b66; --line:#d9d8d2;
+          --us:#2f6fb3; --us-bg:#e7f0fa; --ok:#2e7d4f; --ok-bg:#e6f4ea;
+          --plat:#6b6b66; --plat-bg:#efeee9; --bad:#b3412f; --bad-bg:#fbe9e5;
+          --mid:#a0700f; --mid-bg:#fbf1dc; --cel:#6a3fa0; --cel-bg:#f1eafa; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:28px 24px 70px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  h2 { font-size:20px; margin:44px 0 12px; padding-top:14px; border-top:1px solid var(--line); }
+  h3 { font-size:16px; margin:0 0 8px; }
+  h4 { font-size:13px; margin:14px 0 6px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); }
+  p { margin:0 0 10px; }
+  p.sub { color:var(--muted); margin:0 0 18px; }
+  .lead { font-size:16.5px; background:#fff; border:1px solid var(--line); border-left:5px solid var(--ok);
+          border-radius:6px; padding:14px 18px; margin:16px 0; }
+  .lead ul { margin:6px 0 0; }
+  .split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
+  .split3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .split4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  .split > *, .split3 > *, .split4 > * { min-width:0; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  .panel.bad { border-top:4px solid var(--bad); }
+  .panel.ok  { border-top:4px solid var(--ok); }
+  .panel.cel { border-top:4px solid var(--cel); }
+  .panel.mid { border-top:4px solid var(--mid); }
+  svg { width:100%; height:auto; display:block; }
+  svg text { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  code, pre { font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace; font-size:12.5px; }
+  code { background:#f1f0eb; padding:0 4px; border-radius:3px; }
+  pre { background:#f4f3ef; border:1px solid var(--line); border-radius:6px; padding:10px 12px;
+        overflow:auto; margin:6px 0 8px; line-height:1.45; }
+  pre.cel { background:var(--cel-bg); border-color:#d6c6ee; }
+  pre.ok { background:var(--ok-bg); border-color:#bfdcc8; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:10px; margin-right:4px; white-space:nowrap; }
+  .b-no { color:var(--bad); background:var(--bad-bg); }
+  .b-yes { color:var(--ok); background:var(--ok-bg); }
+  .b-cel { color:var(--cel); background:var(--cel-bg); }
+  .b-mid { color:var(--mid); background:var(--mid-bg); }
+  .ask { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:18px 0; }
+  .ask > h3 { font-size:18px; margin-bottom:4px; }
+  .human { font-size:15px; color:#333; margin:6px 0 12px; }
+  ul { margin:4px 0 10px; padding-left:20px; }
+  li { margin-bottom:4px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); }
+  th, td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); font-size:14px; }
+  th { background:#f4f3ef; }
+  td.c { text-align:center; }
+  .who { font-size:13px; color:var(--muted); }
+  .note { background:var(--mid-bg); border-left:4px solid var(--mid); padding:10px 14px; border-radius:4px; margin:14px 0; font-size:14.5px; }
+  .errata { background:var(--bad-bg); border-left:4px solid var(--bad); padding:12px 16px; border-radius:4px; margin:16px 0; }
+  .errata ol { margin:6px 0 0; }
+  .src { font-size:12.5px; color:var(--muted); }
+  .big { font-size:28px; font-weight:700; line-height:1.1; }
+  @media (max-width:900px) { .split, .split3, .split4 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Профиль «инцидент» на job: четыре просьбы к автору</h1>
+<p class="sub">Продолжение <a href="spike-escalation.html">пробного разбора эскалации</a>. Строится на сравнении с нормами AGT A/01.1 и ядром job P/13 и учитывает разбор предложения глазами автора платформы (<a href="agents/4-author-critique.md">agents/4-author-critique.md</a>). Данные платформы на странице — наши наброски по нормам, вычислителем не проверены. Платформа — коммит <code>c1f8032f87</code>.</p>
+
+<div class="lead"><b>Коротко.</b>
+<ul>
+  <li><b>Эскалацию МИ можно закрыть без CEL</b> — тремя закрытыми формами, которые у автора уже есть в нормах AGT или прямо из них вытекают: форма срока по таблице нормативов, поля работы с общими эффектами и таблицей решений срока, общие вопросы о человеке.</li>
+  <li><b>CEL нужен не эскалации, а остальным ≈30 условиям МИ</b>, и просить его стоит узко и пробно: таблица <b>именованных</b> условий профиля, которую пишет автор профиля, закреплённая ревизией, с векторами. Начать с 12 «чистых» условий.</li>
+  <li><b>Четвёртая просьба отменяет принятый отказ</b> (норма A/01.1-R032 и отказ в пакете 0020) — её решает только владелец. Мы отвечаем на его доводы прямо, а не обходим их.</li>
+</ul>
+</div>
+
+<!-- ======================= 1 ======================= -->
+<h2>1. Отправная точка: что у автора уже есть</h2>
+
+<div class="panel" style="margin-bottom:14px">
+  <h3>Эскалация уже решена — в AGT, но не перенесена в job</h3>
+  <svg viewBox="0 0 1100 250" role="img" aria-label="AGT, job и профиль">
+    <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d1d1b"/></marker></defs>
+    <rect x="20" y="20" width="320" height="210" rx="10" fill="#efeee9" stroke="#6b6b66"/>
+    <text x="180" y="46" text-anchor="middle" font-size="15" font-weight="600">AGT, нормы A/01.1</text>
+    <text x="180" y="72" text-anchor="middle" font-size="13">реестр R124 — ≈70 имён</text>
+    <text x="180" y="98" text-anchor="middle" font-size="12" fill="#6b6b66">нормативы по полосе приоритета</text>
+    <text x="180" y="116" text-anchor="middle" font-size="12" fill="#6b6b66">и уровню (R114)</text>
+    <text x="180" y="140" text-anchor="middle" font-size="12" fill="#6b6b66">next_level_exists, level_target_can_accept,</text>
+    <text x="180" y="158" text-anchor="middle" font-size="12" fill="#6b6b66">пропуск уровня, level_skipped (R117)</text>
+    <text x="180" y="182" text-anchor="middle" font-size="12" fill="#6b6b66">set_addressee_level, level_up</text>
+    <text x="180" y="212" text-anchor="middle" font-size="12" fill="#2e7d4f">эскалация — одно ребро ✓</text>
+
+    <line x1="345" y1="125" x2="425" y2="125" stroke="#1d1d1b" stroke-dasharray="6 4" marker-end="url(#m1)"/>
+    <text x="385" y="112" text-anchor="middle" font-size="11" fill="#b3412f">перенос</text>
+    <text x="385" y="146" text-anchor="middle" font-size="11" fill="#b3412f">урезан</text>
+
+    <rect x="430" y="20" width="300" height="210" rx="10" fill="#efeee9" stroke="#6b6b66"/>
+    <text x="580" y="46" text-anchor="middle" font-size="15" font-weight="600">job, P/13 — общее ядро</text>
+    <text x="580" y="72" text-anchor="middle" font-size="13">реестр — 15 имён</text>
+    <text x="580" y="98" text-anchor="middle" font-size="12" fill="#6b6b66">P/13.3 требует нормативы</text>
+    <text x="580" y="116" text-anchor="middle" font-size="12" fill="#6b6b66">по приоритету и уровню…</text>
+    <text x="580" y="140" text-anchor="middle" font-size="12" fill="#6b6b66">…а форма таймера P/13.4 —</text>
+    <text x="580" y="158" text-anchor="middle" font-size="12" fill="#6b6b66">только {after: N}</text>
+    <text x="580" y="186" text-anchor="middle" font-size="12" fill="#b3412f">«не расширять реестр</text>
+    <text x="580" y="204" text-anchor="middle" font-size="12" fill="#b3412f">предметными именами» (AGTD.9:99)</text>
+
+    <line x1="735" y1="125" x2="815" y2="125" stroke="#1d1d1b" marker-end="url(#m1)"/>
+
+    <rect x="820" y="20" width="260" height="210" rx="10" fill="#fbe9e5" stroke="#b3412f"/>
+    <text x="950" y="46" text-anchor="middle" font-size="15" font-weight="600">профиль «инцидент»</text>
+    <text x="950" y="80" text-anchor="middle" font-size="13">куда положить</text>
+    <text x="950" y="98" text-anchor="middle" font-size="13">свои правила?</text>
+    <text x="950" y="130" text-anchor="middle" font-size="12" fill="#6b6b66">в реестр — нельзя (AGTD.9:99)</text>
+    <text x="950" y="150" text-anchor="middle" font-size="12" fill="#6b6b66">выражением — нельзя (R032)</text>
+    <text x="950" y="170" text-anchor="middle" font-size="12" fill="#6b6b66">в run — не атомарно</text>
+    <text x="950" y="204" text-anchor="middle" font-size="12" fill="#b3412f">«профиль не исполняется»</text>
+    <text x="950" y="220" text-anchor="middle" font-size="11" fill="#6b6b66">im-machine-map.md:22</text>
+  </svg>
+  <p style="margin-top:8px">Это и есть настоящая проблема — не «закрытые формы плохи», а <b>профилю некуда положить свои правила</b>: реестр job расширять предметными именами нельзя, выражением — нельзя, программа run не атомарна с переходом. Автор сам назвал рост реестра AGT ценой («около 40 стражей и 30 эффектов», пакет 0020).</p>
+</div>
+
+<h3>Запрет на выражения и его причины</h3>
+<p>Норма A/01.1-R032: <i>«This chapter MUST NOT make process data an executable language… never through an expression language»</i> (<code>AGT/01-agt/spec/01.1-agt.norms.md:667-669</code>). Пакет 0020 этой нормой отклонил опросник с языком условий (JSONLogic, CEL) — прямо для МИ (<code>design.md:260</code>). Урок об автоматизации: язык выражений — это «парсер, грамматика, ошибки во время вычисления, а не при вводе, и форма, которую нельзя построить; честный ход — ещё одно поле, а не интерпретатор».</p>
+<table>
+  <tr><th style="width:36%">Довод автора</th><th style="width:16%">Для процесса job</th><th>Почему</th></tr>
+  <tr><td>Валидатор публикации знает смысл каждого имени: гасит ли эффект своё условие, исключают ли друг друга исходы срока, не пуст ли адресат</td><td><span class="badge b-no">в силе</span></td><td>Со свободным выражением в ребре эти проверки теряются. Отсюда наш ответ: выражения — только внутри <b>именованных</b> условий, а исходы срока — таблицей решений (просьба 2)</td></tr>
+  <tr><td>Отказ называет имя условия; страница показывает причину сервера и CEL не исполняет</td><td><span class="badge b-no">в силе</span></td><td>У строки в ребре имени нет. У именованного условия из таблицы — есть</td></tr>
+  <tr><td>Сбой чтения прав или присутствия — не «ложь»</td><td><span class="badge b-no">в силе</span></td><td><code>!canAccept(…)</code> при сбое стал бы «истиной» и записал ложный потолок. Поэтому чужие чтения — только в общих вопросах платформы с трёхзначным ответом (просьба 3), а не в CEL</td></tr>
+  <tr><td>Стражи судят по подтверждённым фактам, сценарию не верят</td><td><span class="badge b-no">в силе</span></td><td>Прочитанное — снимок в факте перехода</td></tr>
+  <tr><td>Нельзя построить форму: строку пишет оператор</td><td><span class="badge b-mid">слабо</span></td><td>Процесс job публикует подсистема, пишет автор профиля. Но настройки профиля правит админ — туда выражения нельзя, это мы принимаем</td></tr>
+  <tr><td>Ошибки во время вычисления</td><td><span class="badge b-mid">частично</span></td><td>Типы ловит публикация; индекс за границей и отсутствующий ключ остаются — их ловят обязательные векторы строки</td></tr>
+  <tr><td>Цена языка: парсер, грамматика</td><td><span class="badge b-yes">снят</span></td><td>CEL у автора уже закреплён библиотеками (ADR-0092)</td></tr>
+  <tr><td>Один движок правил</td><td><span class="badge b-yes">слабо</span></td><td>Условия ребра job и так считает сам; вычислитель условия — не планировщик</td></tr>
+</table>
+
+<!-- ======================= 2 ======================= -->
+<h2>2. Граница — не «нормы или данные», а «кто пишет и чем закреплено»</h2>
+<div class="split4">
+  <div class="panel ok"><h3>Автор норм</h3><p>CEL рядом с нормой, закреплён, с векторами. <b>Есть у автора</b>: связи форм (ADR-0092), проверки команд (ADR-0120), машины в формах, решения воркера (A/01.3-R058). Исполняется и во время работы.</p></div>
+  <div class="panel cel"><h3>Автор профиля</h3><p>Таблица именованных условий профиля: закреплена ревизией процесса, компилируется при публикации, строка без векторов не публикуется. <b>Наша просьба 4</b>, пробно.</p></div>
+  <div class="panel bad"><h3>Администратор</h3><p>Правит настройки профиля: нормативы, уровни, адресаты. <b>Только типизированные значения</b>, выражений нет — с этим согласны.</p></div>
+  <div class="panel bad"><h3>Оператор и страница</h3><p>Сценарии auto — закрытые формы редактора. Страница оператора CEL <b>не исполняет</b>, показывает причину сервера (P/17 <code>operator-ui.md:37</code>).</p></div>
+</div>
+<p style="margin-top:12px">Так устроено и у нас: в машине МИ рёбра называют условия <b>по имени</b> (<code>{"fn": "isOwner"}</code>), а CEL лежит в таблице <code>registries.guards</code> и <code>cel.definitions</code>. Пишет её команда МИ вместе с правилами; администратор правит только настройки. Проверки — векторы CEL, векторы переходов, модель Quint.</p>
+
+<!-- ======================= 3 ======================= -->
+<h2>3. Четыре просьбы</h2>
+<table>
+  <tr><th style="width:28%">Просьба</th><th class="c">Срок по нормативу</th><th class="c">Адресат уровня может принять</th><th class="c">Кто адресат уровня</th><th class="c">Уровни одним ребром</th><th class="c">CEL</th></tr>
+  <tr><td><b>1. Форма срока</b> по таблице нормативов</td><td class="c"><span class="badge b-yes">да</span></td><td class="c">—</td><td class="c">—</td><td class="c">срок уровня</td><td class="c">нет</td></tr>
+  <tr><td><b>2. Поля работы, общие эффекты, таблица решений срока</b></td><td class="c">—</td><td class="c">выбор исхода</td><td class="c"><span class="badge b-yes">да</span></td><td class="c"><span class="badge b-yes">да</span></td><td class="c">нет</td></tr>
+  <tr><td><b>3. Общие вопросы о человеке</b> с закрытым «кто»</td><td class="c">—</td><td class="c"><span class="badge b-yes">да</span></td><td class="c">—</td><td class="c">—</td><td class="c">нет</td></tr>
+  <tr><td><b>4. Таблица именованных условий профиля на CEL</b> (пробно)</td><td class="c">—</td><td class="c">—</td><td class="c">—</td><td class="c">—</td><td class="c"><span class="badge b-cel">да</span></td></tr>
+</table>
+<p style="margin-top:8px"><b>Эскалацию закрывают просьбы 1–3 без единого выражения.</b> Просьба 4 нужна остальным условиям МИ — разделы 5 и 6.</p>
+
+<!-- ASK 1 -->
+<div class="ask">
+  <h3><span class="badge b-yes">1</span> Форма срока по таблице нормативов</h3>
+  <p class="human">Тревога высшего приоритета должна быть взята за 4 минуты, обычная — за 5, низкая — за 30; на уровне эскалации — свой срок. И уточнения: для типа события «пожар» или группы камер «периметр» — короче.</p>
+  <div class="split">
+    <div>
+      <h4>Как это у МИ сейчас</h4>
+<pre>"timers": [{ "id": "reaction", "defaultSec": 300,
+  "overridesBy": ["eventType", "priority", "sourceGroup", "scenario"],
+  "overrides": [ { "priority": 100, "sec": 240 },
+                 { "priority": 75,  "sec": 420 }, … ] }]
+# значение — самая специфичная строка (больше совпавших условий),
+# иначе byPriority, иначе defaultSec;
+# срок уровня эскалации — escalation.levels[].reactionSec</pre>
+      <p>Это <b>таблица</b>, а не выражение. Её правит администратор.</p>
+    </div>
+    <div>
+      <h4>Что просим у job</h4>
+<pre class="ok">timers:
+  reaction:
+    at: { norm: reaction }        # вместо {after: N}
+    edge_table: reaction_due      # см. просьбу 2
+norms:                            # данные процесса, правит админ
+  reaction:
+    default: 300
+    rows:                         # уточнения — закрытой формой match
+      - { match: { priority: 100 }, sec: 240 }
+      - { match: { priority: 75 },  sec: 420 }
+      - { match: { event_type: fire, source_group: perimeter }, sec: 120 }
+    by_level: [120, 90]           # срок на уровне эскалации</pre>
+      <p class="who">Сшивает P/13.3 (нормативы по полосе и уровню — уже MUST, <code>13.3-job.norms.md:171-174</code>) с формой таймера P/13.4. Образцы у автора: A/01.1-R114 и закрытая форма <code>match</code> сценариев auto. Неоднозначная строка — отказ <code>norm_missing</code>, как в R114.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ASK 2 -->
+<div class="ask">
+  <h3><span class="badge b-yes">2</span> Поля работы, общие эффекты и таблица решений срока</h3>
+  <p class="human">Уровень эскалации — поле инцидента. Наступил срок — выбрать ровно один исход: эскалировать, пропустить уровень, которому некому принять, или зафиксировать нарушение на потолке.</p>
+  <div class="split">
+    <div>
+      <h4>Общие эффекты, которых нет в job</h4>
+      <p>По разбору 32 эффектов МИ (<a href="agents/3-effects.md">agents/3-effects.md</a>): 6 ложатся прямо на эффекты job, 13 платформа делает сама (история фактов, поток, страница), 10 требуют новых <b>общих</b> эффектов, 3 — предметные.</p>
+      <ul>
+        <li><code>set_field</code> — записать объявленное поле работы <b>из закрытого источника</b> (литерал, поле формы, «+1»), не из свободного выражения;</li>
+        <li><code>level_up</code>, <code>set_addressee(who)</code> — уровень и адресат уровня;</li>
+        <li>адресат-группа и <code>clear_addressee</code>;</li>
+        <li><code>timer_resume</code>, <code>timer_renorm</code>, <code>timer_adopt</code> — продолжить срок, пересчитать по новой норме, взять у основной работы;</li>
+        <li><code>relink</code> — перепривязать вторичные работы.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Таблица решений срока</h4>
+      <p>Строки «условие → ребро», берётся <b>первая истинная</b>, последняя — <b>без условия</b>. Исходы полны и не пересекаются по построению — валидатору доказывать нечего. Образец у автора: решения воркера (A/01.3-R058); пара рёбер одной пары «откуда, событие» с разными условиями допущена в A/01.1-R021.</p>
+<pre class="ok">decision_tables:
+  reaction_due:
+    - when: [next_level_exists, { can_accept: next_level_target }]
+      edge: escalate          # set_addressee(next_level_target), level_up,
+                              # timer_set(reaction по norms.by_level)
+    - when: [next_level_exists, { not: { can_accept: next_level_target } }]
+      edge: skip_level        # level_up без адресата, факт level_skipped,
+                              # сразу снова таблица
+    - when: [{ unknown: { can_accept: next_level_target } }]
+      edge: none              # чтение не подтвердилось — в этом проходе ничего
+    - edge: ceiling           # последняя, без условия: breach</pre>
+    </div>
+  </div>
+  <p>Исходы срока полны: при «уровень есть, а принять некому» уровень пропускается с фактом <code>level_skipped</code> (как <code>levelUp</code> в машине МИ и R117 у автора); при сбое чтения ребро в этом проходе не применяется, auto повторит; иначе — потолок.</p>
+</div>
+
+<!-- ASK 3 -->
+<div class="ask">
+  <h3><span class="badge b-yes">3</span> Общие вопросы о человеке с закрытым «кто»</h3>
+  <p class="human">«Может ли этот человек (или кто-то из группы) взять эту работу?», «видит ли он предмет?», «на месте ли он?» — вопросы любой работы людей, не только инцидента.</p>
+  <div class="split">
+    <div>
+      <h4>Сейчас</h4>
+      <p>В реестре job только «видит ли <b>вызывающий</b>» (<code>subject_visible_to_caller</code>). В AGT один вопрос «может принять» записан пятью именами: <code>target_can_accept</code>, <code>level_target_can_accept</code>, <code>addressee_cannot_accept</code>, <code>assignee_lost_access</code>, <code>primary_assignee_lost_access</code>.</p>
+    </div>
+    <div>
+      <h4>Что просим</h4>
+<pre class="ok">{ can_accept:   &lt;кто&gt; }    # право брать работы вида + доступ к предмету
+{ sees_subject: &lt;кто&gt; }
+{ present:      &lt;кто&gt; }
+{ not: &lt;вопрос&gt; }   { unknown: &lt;вопрос&gt; }
+# кто — закрытый список: caller, owner, addressee, form_target,
+#        next_level_target, primary_addressee</pre>
+      <p class="who">Ответ <b>трёхзначный</b>: да / нет / неизвестно. «Неизвестно» у ручного ребра — отказ (<code>503</code> или отказ с именем), у ребра срока — ребро в этом проходе не применяется. Прочитанное — снимок в факте перехода. Образец — служебное ребро <code>assign</code>, которое уже читает состав группы в P/08 и присутствие в P/07 (<code>13.3-job.norms.md:139-146</code>).</p>
+    </div>
+  </div>
+  <p>≈70 имён AGT сжимаются примерно до 25. Чужие чтения остаются у платформы, а не в выражениях. Нужны и правки вне job: право третьего лица на предмет (P/17 PN16), различие «вышел / молчит» (PN15).</p>
+</div>
+
+<!-- ASK 4 -->
+<div class="ask" style="border-left:5px solid var(--cel)">
+  <h3><span class="badge b-cel">4</span> Пробно: таблица именованных условий профиля на CEL</h3>
+  <p class="human">Условия вроде «текст комментария не длиннее предела», «файлов не больше N», «новый приоритет отличается от текущего», «с закрытия прошло не больше окна переоткрытия» — каждое своё у каждого профиля. В реестр платформы их класть незачем, а выражения запрещены R032. Просим узкое исключение.</p>
+  <div class="split">
+    <div>
+      <h4>Какой</h4>
+      <ul>
+        <li><b>Только условия</b> и выбор значения (длительность, селектор адресата из закрытого списка). Не эффекты, не настройки.</li>
+        <li><b>Рёбра называют имена</b>; отказ несёт имя — страница показывает причину сервера, как сейчас.</li>
+        <li><b>Пишет автор профиля</b> (для P/17 — «Спецификация»), не администратор и не оператор.</li>
+        <li><b>Закреплена ревизией</b> процесса; компилируется и проверяется по типам <b>при публикации</b>.</li>
+        <li><b>Строка без векторов не публикуется.</b></li>
+        <li><b>Мир узкий</b>: поля работы, формы, настройки процесса и ответы вопросов просьбы 3. Стандартный CEL без своих функций; обхода чужих коллекций нет.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Как выглядит</h4>
+<pre class="cel">conditions:                       # таблица профиля, ревизия процесса
+  comment_within_length:
+    expr: "size(form.comment) &lt;= settings.limits.comment_max_length"
+    vectors: [ … ]                  # без векторов строка не публикуется
+  priority_changed:
+    expr: "form.priority == '' || form.priority != work.priority"
+    vectors: [ … ]
+edges:
+  - id: comment
+    guards: [comment_within_length, comment_files_within_limit]
+  - id: change_priority
+    guards: [priority_changed]</pre>
+      <p class="who">Условие приёмки: валидатор сохраняет свои проверки (эффекты по-прежнему имена); модель Quint МИ проходит на профиле. <b>Требует правки A/01.1-R032 и P/13.1-R005 словом владельца</b> — это отмена принятого отказа.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= 4 ======================= -->
+<h2>4. Пилот — 12 «чистых» условий</h2>
+<p>Из 41 условия переходов МИ (в реестре 43, два ни в одном переходе не стоят) 7 уже выразимы средствами job. Оставшиеся 34 по источнику данных (<a href="agents/2-cel-world.md">agents/2-cel-world.md</a>):</p>
+<div class="split3">
+  <div class="panel cel"><div class="big">12</div><p><b>Чистые</b> — читают только поля работы, формы и настройки. Нет чужих чтений, нет сбоев. <b>Кандидаты пилота просьбы 4.</b></p><p class="who">длина и файлы комментария, смена приоритета, результат и причина закрытия, причины удержания, окно переоткрытия, адресация правила…</p></div>
+  <div class="panel mid"><div class="big">4</div><p><b>Читают хранилище job</b> — связанные работы (основная, привязанные). Своё хранилище, но вопросы транзакции и видимости.</p><p class="who">объединение, отсоединение, закрытие привязанных</p></div>
+  <div class="panel bad"><div class="big">18</div><p><b>Читают чужие подсистемы</b>: права и группы (P/08), присутствие (P/07), доступ к устройствам (VMS). <b>Только через вопросы просьбы 3</b>, не через CEL.</p><p class="who">готовность оператора, может ли адресат или цель принять, есть ли кому передать…</p></div>
+</div>
+
+<!-- ======================= 5 ======================= -->
+<h2>5. Что не закрывает ни одна просьба — честно</h2>
+<table>
+  <tr><th style="width:32%">Условие МИ</th><th>Почему не закрыто</th><th style="width:22%">Куда</th></tr>
+  <tr><td>Пороги молчания оператора (300 и 1200 с)</td><td>P/07 отдаёт только факт тишины по постоянной платформы 45 с</td><td>срок по полю сессии P/07 плюс параметр процесса (как A/01.1-R123)</td></tr>
+  <tr><td>«Вышел из системы» отдельно от «отошёл»</td><td>У P/07 одно значение <code>away</code></td><td>P/17 PN15</td></tr>
+  <tr><td>Доступ третьего лица к предмету (9 условий)</td><td>Нормирован только доступ вызывающего</td><td>P/17 PN16 + просьба 3</td></tr>
+  <tr><td>Переоткрытие, комментарий к закрытому</td><td>Из состояния <code>final</code> рёбер нет (<code>13.1-job.norms.md:169-170</code>)</td><td>P/17: новый цикл работ (<code>reopen</code> в карте автора)</td></tr>
+  <tr><td>Отсоединение — правка основного (<code>primaryEditable</code>)</td><td>Противоречит P/13.3-R013: для <code>detach</code> основную «читать не требуется»</td><td>согласовать правило</td></tr>
+  <tr><td>Права по ключу действия (<code>incident:accept</code>, <code>transfer:own/any</code>)</td><td>У платформы права — уровни доступа и операции вида</td><td>открытый набор операций, объявляемый процессом</td></tr>
+  <tr><td>«Есть ли кому передать» (<code>hasTransferTarget</code>)</td><td>Перебор людей в условии — дорого и против правил чтения</td><td>список для формы (PN13, PN16), а не условие</td></tr>
+</table>
+
+<!-- ======================= 6 ======================= -->
+<h2>6. Пределы, которые стоит сказать вслух</h2>
+<div class="split">
+  <div class="panel">
+    <ul>
+      <li><b>CEL конечен, но не линеен.</b> <code>exists</code> и <code>all</code> по спискам — произведение размеров. Поэтому в пилоте — только чистые условия, без перебора людей.</li>
+      <li><b>Сбой чтения — не «ложь».</b> Отсюда трёхзначные вопросы и <code>unknown</code> в таблице решений.</li>
+      <li><b>Мир не бесплатен.</b> Каждая функция мира — норма, векторы, поведение при сбое. Поэтому мир пилота — только данные самой работы.</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <ul>
+      <li><b>Валидатор теряет</b> знание смысла условия — «гасит ли эффект своё условие». Замена: обязательные векторы каждой строки и модель Quint профиля как условие публикации.</li>
+      <li><b>Взаимное исключение исходов</b> со свободными условиями не доказывается. Замена: таблица решений с последней безусловной строкой (просьба 2).</li>
+      <li><b>Петли определений.</b> Если таблица допустит определения, вызывающие друг друга, их надо отвергать при публикации — у МИ это проверяется (сервер — <code>checkCycles</code>, прототип — <code>check_cel.mjs</code>).</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ======================= 7 ======================= -->
+<h2>7. Как это можно предложить</h2>
+<div class="lead" style="border-left-color:var(--cel)">
+<p>«Профилю „инцидент“ сейчас некуда положить свои правила: реестр P/13 предметными именами не расширяется, выражения в данных запрещены R032, а программа run не атомарна с переходом. Предлагаем четыре шага.</p>
+<ol style="margin:6px 0 10px">
+  <li>Форма срока <code>{norm: …}</code> по таблице нормативов процесса — сшивает P/13.3-R011 с P/13.4-R007.</li>
+  <li>Объявляемые поля работы, общие эффекты (<code>set_field</code> из закрытых источников, <code>level_up</code>, <code>set_addressee</code>, адресат-группа, продолжение и пересчёт срока, <code>relink</code>) и таблица решений срока.</li>
+  <li>Три-четыре общих вопроса о человеке с закрытым «кто» и трёхзначным ответом; чтения P/08 и P/07 — только в них.</li>
+  <li>Пробно, словом владельца: таблица именованных условий профиля на CEL — пишет автор профиля, закреплена ревизией, с векторами; рёбра называют имена; начать с 12 чистых условий МИ.</li>
+</ol>
+<p style="margin:0">Шаги 1–3 закрывают эскалацию МИ без единого выражения. Машина, векторы и модель Quint МИ — готовые входные данные для проверки профиля.»</p>
+</div>
+
+<p class="src" style="margin-top:24px">Источники. МИ: <code>Specification/Workflow_machine/workflow_schema.v1.json</code> (таймер <code>reaction</code>, раздел <code>escalation</code>, <code>registries.guards</code>, <code>cel.definitions</code>). Платформа, коммит <code>c1f8032f87</code>: <code>AGT/01-agt/spec/01.1-agt.norms.md</code> (R021, R032 :667-669, R114 :738, R117 :747, R124 :768); <code>Platform/13-job/forms/lifecycle-registry.tsv</code>; <code>Platform/13-job/ru/spec/13.1-job.norms.md</code> N1.3, :169-170, :216; <code>13.3-job.norms.md</code> :139-146, :171-174; <code>13.4-job.norms.md</code> N1.1; <code>decisions/0092</code>, <code>0120</code>; <code>decisions-agt/openspec/pilot/p17/ADR/contracts/im-machine-map.md</code> :22, <code>operator-ui.md</code> :37; пакет 0020 <code>design.md</code> :56, :260, :271; <code>decisions/journal/agt/2026-12-02-AGTD.9-…</code> :99. Разборы агентов: <a href="agents/1-why-closed.md">почему закрытые формы</a>, <a href="agents/2-cel-world.md">мир для 34 условий</a>, <a href="agents/3-effects.md">32 эффекта</a>, <a href="agents/4-author-critique.md">критика глазами автора</a>.</p>
+
+</main>
+</body>
+</html>

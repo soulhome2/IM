@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Пробный разбор: создан → взят → автоэскалация</title>
+<style>
+  :root { --bg:#fafaf8; --ink:#1d1d1b; --muted:#6b6b66; --line:#d9d8d2;
+          --us:#2f6fb3; --us-bg:#e7f0fa; --data:#2e7d4f; --data-bg:#e6f4ea;
+          --plat:#6b6b66; --plat-bg:#efeee9; --bad:#b3412f; --bad-bg:#fbe9e5;
+          --mid:#a0700f; --mid-bg:#fbf1dc; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:28px 24px 60px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:36px 0 10px; padding-top:12px; border-top:1px solid var(--line); }
+  h3 { font-size:16px; margin:0 0 8px; }
+  p.sub { color:var(--muted); margin:0 0 18px; }
+  .legend { display:flex; gap:18px; flex-wrap:wrap; font-size:13px; margin:10px 0 4px; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .sw { width:14px; height:14px; border-radius:3px; border:1.5px solid; display:inline-block; }
+  .split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
+  .split > * { min-width:0; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  ol.steps { margin:0; padding-left:20px; }
+  ol.steps li { margin:0 0 6px; }
+  code, pre { font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace; font-size:12.5px; }
+  pre { background:#f4f3ef; border:1px solid var(--line); border-radius:6px; padding:10px 12px;
+        overflow:auto; margin:6px 0 0; line-height:1.4; }
+  .tag { font-size:11px; font-weight:600; padding:1px 6px; border-radius:4px; }
+  .t-us { color:var(--us); background:var(--us-bg); }
+  .t-data { color:var(--data); background:var(--data-bg); }
+  .t-plat { color:var(--plat); background:var(--plat-bg); }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  th, td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); font-size:14px; }
+  th { background:#f4f3ef; font-weight:600; }
+  td.ok { color:var(--data); font-weight:600; white-space:nowrap; }
+  td.mid { color:var(--mid); font-weight:600; white-space:nowrap; }
+  td.no { color:var(--bad); font-weight:600; white-space:nowrap; }
+  .note { background:var(--mid-bg); border-left:4px solid var(--mid); padding:10px 14px; border-radius:4px; margin:14px 0; }
+  .big { font-size:16px; }
+  ul.tight li { margin-bottom:6px; }
+  @media (max-width:900px) { .split { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Пробный разбор: «создан → взят → автоэскалация»</h1>
+<p class="sub">Один знакомый кусок МИ: как он устроен сейчас и как выглядел бы на платформе server-vms-course. Данные платформы написаны нами по её нормам (P/11 auto, P/13 job) и вычислителем не проверялись — это пробный набросок, чтобы увидеть форму, а не готовое решение. Разбор сделан на общем ядре job P/13; в нормах AGT A/01.1 та же эскалация решена закрытыми именами одним ребром — как перенести это в job, см. <a href="cel-three-gaps.html">четыре просьбы к автору</a>.</p>
+
+<div class="note"><b>Сценарий.</b> Пришла тревога → появился инцидент → 5 минут никто не взял → эскалация на уровень 1 («Старшие операторы», 2 мин) → снова никто → уровень 2 («Дежурный ЦОД», 1,5 мин) → снова никто → нарушение норматива. Если оператор взял раньше — эскалация прекращается.</div>
+
+<div class="legend">
+  <span><i class="sw" style="border-color:var(--us);background:var(--us-bg)"></i>наш код</span>
+  <span><i class="sw" style="border-color:var(--data);background:var(--data-bg)"></i>наши данные (описание, а не код)</span>
+  <span><i class="sw" style="border-color:var(--plat);background:var(--plat-bg)"></i>общий код платформы (пишет автор)</span>
+</div>
+
+<!-- ============ СХЕМЫ ============ -->
+<h2>1. Кто что делает</h2>
+<div class="split">
+
+  <div class="panel">
+    <h3>Сейчас: МИ — отдельная система</h3>
+    <svg viewBox="0 0 520 430" role="img" aria-label="Схема МИ сейчас">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d1d1b"/></marker>
+      </defs>
+      <!-- источник -->
+      <rect x="10" y="20" width="140" height="46" rx="6" fill="#efeee9" stroke="#6b6b66"/>
+      <text x="80" y="40" text-anchor="middle" font-size="13">Источник события</text>
+      <text x="80" y="57" text-anchor="middle" font-size="11" fill="#6b6b66">агент, VMS</text>
+      <!-- фронт -->
+      <rect x="370" y="20" width="140" height="46" rx="6" fill="#e7f0fa" stroke="#2f6fb3"/>
+      <text x="440" y="40" text-anchor="middle" font-size="13">Экран оператора</text>
+      <text x="440" y="57" text-anchor="middle" font-size="11" fill="#2f6fb3">наш фронт</text>
+      <!-- сервер -->
+      <rect x="40" y="130" width="440" height="285" rx="10" fill="#e7f0fa" stroke="#2f6fb3" stroke-width="1.5"/>
+      <text x="260" y="404" text-anchor="middle" font-size="13" font-weight="600" fill="#2f6fb3">Сервер МИ — наш процесс на Go</text>
+      <rect x="60" y="150" width="190" height="56" rx="6" fill="#fff" stroke="#2f6fb3"/>
+      <text x="155" y="173" text-anchor="middle" font-size="13">API (наш openapi.json)</text>
+      <text x="155" y="191" text-anchor="middle" font-size="11" fill="#6b6b66">96 операций, 412 / 428</text>
+      <rect x="270" y="150" width="190" height="56" rx="6" fill="#fff" stroke="#2f6fb3"/>
+      <text x="365" y="173" text-anchor="middle" font-size="13">Планировщик сроков</text>
+      <text x="365" y="191" text-anchor="middle" font-size="11" fill="#6b6b66">свой, лидер в PostgreSQL</text>
+      <rect x="60" y="226" width="400" height="76" rx="6" fill="#fff" stroke="#2f6fb3"/>
+      <text x="260" y="250" text-anchor="middle" font-size="13">Интерпретатор машины (пакет machine/)</text>
+      <rect x="110" y="260" width="300" height="32" rx="5" fill="#e6f4ea" stroke="#2e7d4f"/>
+      <text x="260" y="281" text-anchor="middle" font-size="12" fill="#2e7d4f">машина: workflow_schema.v1.json (данные)</text>
+      <rect x="60" y="322" width="400" height="70" rx="6" fill="#fff" stroke="#2f6fb3"/>
+      <text x="260" y="350" text-anchor="middle" font-size="13">PostgreSQL МИ</text>
+      <text x="260" y="370" text-anchor="middle" font-size="11" fill="#6b6b66">инциденты, журнал, таймеры; копии — наши</text>
+      <!-- стрелки -->
+      <line x1="80" y1="66" x2="120" y2="148" stroke="#1d1d1b" marker-end="url(#a1)"/>
+      <line x1="440" y1="66" x2="200" y2="148" stroke="#1d1d1b" marker-end="url(#a1)"/>
+      <text x="335" y="104" font-size="11" fill="#6b6b66">взять, ответ сразу</text>
+      <line x1="155" y1="206" x2="155" y2="224" stroke="#1d1d1b" marker-end="url(#a1)"/>
+      <line x1="365" y1="206" x2="365" y2="224" stroke="#1d1d1b" marker-end="url(#a1)"/>
+      <line x1="260" y1="302" x2="260" y2="320" stroke="#1d1d1b" marker-end="url(#a1)"/>
+    </svg>
+    <p style="margin:8px 0 0;font-size:14px">Правила — данные (зелёное), всё остальное — наш код (синее). Один процесс, одна база, один журнал.</p>
+  </div>
+
+  <div class="panel">
+    <h3>На платформе: МИ — данные + страница</h3>
+    <svg viewBox="0 0 520 430" role="img" aria-label="Схема МИ на платформе">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d1d1b"/></marker>
+      </defs>
+      <!-- источник -->
+      <rect x="10" y="20" width="140" height="46" rx="6" fill="#efeee9" stroke="#6b6b66"/>
+      <text x="80" y="40" text-anchor="middle" font-size="13">Тревога VMS</text>
+      <text x="80" y="57" text-anchor="middle" font-size="11" fill="#6b6b66">журнал событий</text>
+      <!-- фронт -->
+      <rect x="370" y="20" width="140" height="46" rx="6" fill="#e7f0fa" stroke="#2f6fb3"/>
+      <text x="440" y="40" text-anchor="middle" font-size="13">Страница /im/</text>
+      <text x="440" y="57" text-anchor="middle" font-size="11" fill="#2f6fb3">наш фронт (код)</text>
+      <!-- auto -->
+      <rect x="10" y="110" width="220" height="140" rx="10" fill="#efeee9" stroke="#6b6b66" stroke-width="1.5"/>
+      <text x="120" y="132" text-anchor="middle" font-size="14" font-weight="600" fill="#6b6b66">auto — «когда»</text>
+      <rect x="25" y="144" width="190" height="40" rx="5" fill="#e6f4ea" stroke="#2e7d4f"/>
+      <text x="120" y="161" text-anchor="middle" font-size="12" fill="#2e7d4f">сценарий «тревога →</text>
+      <text x="120" y="176" text-anchor="middle" font-size="12" fill="#2e7d4f">создать работу im»</text>
+      <rect x="25" y="194" width="190" height="44" rx="5" fill="#e6f4ea" stroke="#2e7d4f"/>
+      <text x="120" y="212" text-anchor="middle" font-size="12" fill="#2e7d4f">3 сценария срока</text>
+      <text x="120" y="228" text-anchor="middle" font-size="12" fill="#2e7d4f">(по одному на уровень)</text>
+      <!-- job -->
+      <rect x="260" y="110" width="250" height="200" rx="10" fill="#efeee9" stroke="#6b6b66" stroke-width="1.5"/>
+      <text x="385" y="132" text-anchor="middle" font-size="14" font-weight="600" fill="#6b6b66">job — «что и кто»</text>
+      <rect x="275" y="144" width="220" height="56" rx="5" fill="#e6f4ea" stroke="#2e7d4f"/>
+      <text x="385" y="165" text-anchor="middle" font-size="12" fill="#2e7d4f">процесс im: состояния, рёбра,</text>
+      <text x="385" y="182" text-anchor="middle" font-size="12" fill="#2e7d4f">3 таймера (данные)</text>
+      <rect x="275" y="210" width="220" height="40" rx="5" fill="#fff" stroke="#6b6b66"/>
+      <text x="385" y="228" text-anchor="middle" font-size="12">дверь перехода: 200 / 409</text>
+      <text x="385" y="243" text-anchor="middle" font-size="11" fill="#6b6b66">/job/v1/works/{id}/transitions/{edge}</text>
+      <rect x="275" y="258" width="220" height="40" rx="5" fill="#fff" stroke="#6b6b66"/>
+      <text x="385" y="276" text-anchor="middle" font-size="12">поток событий работы</text>
+      <text x="385" y="291" text-anchor="middle" font-size="11" fill="#6b6b66">/job/v1/works/{id}/stream</text>
+      <!-- БД -->
+      <rect x="60" y="340" width="400" height="60" rx="8" fill="#efeee9" stroke="#6b6b66"/>
+      <text x="260" y="366" text-anchor="middle" font-size="13">Хранилище платформы / БД подсистемы</text>
+      <text x="260" y="385" text-anchor="middle" font-size="11" fill="#6b6b66">реплики и копии — забота платформы</text>
+      <!-- стрелки -->
+      <line x1="40" y1="66" x2="40" y2="142" stroke="#1d1d1b" marker-end="url(#a2)"/>
+      <line x1="215" y1="164" x2="273" y2="170" stroke="#1d1d1b" marker-end="url(#a2)"/>
+      
+      <line x1="215" y1="216" x2="273" y2="228" stroke="#1d1d1b" marker-end="url(#a2)"/>
+      
+      <polyline points="470,66 470,100 503,100 503,230 497,230" fill="none" stroke="#1d1d1b" marker-end="url(#a2)"/>
+      <text x="425" y="94" font-size="11" fill="#6b6b66">взять</text>
+      <polyline points="497,278 514,278 514,80 490,80 490,68" fill="none" stroke="#1d1d1b" stroke-dasharray="4 3" marker-end="url(#a2)"/>
+      <text x="505" y="326" text-anchor="end" font-size="10" fill="#6b6b66">пунктир — поток событий на страницу</text>
+      
+      <line x1="385" y1="310" x2="385" y2="338" stroke="#1d1d1b" marker-end="url(#a2)"/>
+    </svg>
+    <p style="margin:8px 0 0;font-size:14px">Серверного кода у нас нет. Наше — зелёные данные и синяя страница. Исполняет общий код auto и job.</p>
+  </div>
+</div>
+
+<!-- ============ ХОД ============ -->
+<h2>2. Ход событий шаг за шагом</h2>
+<div class="split">
+  <div class="panel">
+    <h3>Сейчас</h3>
+    <ol class="steps">
+      <li>Источник присылает событие в API МИ. Наш приём выбирает правило, интерпретатор исполняет переход <code>create</code>: состояние <b>new</b>, таймер «реакция» = 5 мин.</li>
+      <li>Планировщик МИ видит срок. Интерпретатор проверяет три условия и выбирает один из трёх переходов: <code>auto_escalate</code> (есть следующий уровень), <code>escalation_ceiling</code> (уровней больше нет), <code>reaction_overdue</code> (эскалация выключена).</li>
+      <li><code>auto_escalate</code>: адресат = «Старшие операторы», уровень = 1, новый срок реакции = 2 мин <i>(из настройки уровня)</i>, у прежнего адресата закрывается карточка, новому — оповещение.</li>
+      <li>Оператор жмёт «Взять». Фронт шлёт запрос в наш API с ожидаемым состоянием и адресатом. Сервер отвечает сразу: успех или <code>412</code> («уже взяли»).</li>
+      <li>Всё это — один процесс и одна запись в нашем журнале.</li>
+    </ol>
+  </div>
+  <div class="panel">
+    <h3>На платформе</h3>
+    <ol class="steps">
+      <li>Тревога VMS попадает в журнал событий. Сценарий auto «тревога → создать» вызывает действие job <code>create</code> вида <code>im</code>. Ребро <code>create</code> ставит таймер <code>reaction_0</code> = 5 мин.</li>
+      <li>Сценарий срока auto видит, что <code>reaction_0</code> наступил, и вызывает действие job <code>transition</code> с ребром <code>escalate_l1</code> — <b>единственным</b> ребром этого таймера.</li>
+      <li>job проверяет <code>deadline_due</code>, применяет эффекты: отметка срока, адресат — <i>в P/13 переадресации на уровень нет</i>, ставит <code>reaction_1</code> = 2 мин. Работа в состоянии <b>pending_l1</b> — уровень теперь <b>состояние</b>, а не поле.</li>
+      <li>Оператор жмёт «Взять». Страница шлёт <code>POST /job/v1/works/{id}/transitions/claim</code>. job отвечает сразу: <code>200</code> или <code>409</code> (<code>edge_not_from_state</code>, <code>limit</code>).</li>
+      <li>Страница получает событие из потока работы и перерисовывает очередь и карточку. Закрыть карточку у прежнего адресата — уже забота нашей страницы.</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ============ ДАННЫЕ ============ -->
+<h2>3. Те же правила — данными</h2>
+<div class="split">
+  <div class="panel">
+    <h3>Сейчас <span class="tag t-data">workflow_schema.v1.json</span></h3>
+    <p style="margin:0;font-size:14px">Один переход — эскалация. Уровни, адресаты и сроки лежат в настройке, а не в переходе.</p>
+<pre>{ "id": "auto_escalate",
+  "from": ["new", "pending_acceptance"],
+  "to": "pending_acceptance",
+  "trigger": "timer",
+  "guards": [
+    { "fn": "settingEnabled", "args": ["escalation.enabled"] },
+    { "fn": "timerExpired",   "args": ["reaction"] },
+    { "fn": "escalationTargetAvailable", "args": [true] } ],
+  "effects": [
+    { "fn": "setOwner",  "args": ["personOf(levelUpTarget(before))"] },
+    { "fn": "setAssignmentGroup", "args": ["groupOf(levelUpTarget(before))"] },
+    { "fn": "setFlag",   "args": ["escalationLevel", "levelUpNumber(before)"] },
+    { "fn": "startTimer","args": ["reaction", "byEscalationLevel"] },
+    { "fn": "evictOpenCard", "args": ["previousOwner"] },
+    { "fn": "notify",    "args": ["addressee(incident)"] },
+    { "fn": "appendLog", "args": ["workflow.journal.auto_escalate"] } ] }
+
+"escalation": { "enabled": true, "maxLevel": 2, "levels": [
+  { "level": 1, "name": "Старшие операторы", "target": "petrova", "reactionSec": 120 },
+  { "level": 2, "name": "Дежурный ЦОД",      "target": "noc",     "reactionSec": 90 } ] }
+
+"timers": [{ "id": "reaction", "defaultSec": 300,
+  "overrides": [{ "priority": 100, "sec": 240 }, { "priority": 75, "sec": 420 }, …] }]</pre>
+  </div>
+  <div class="panel">
+    <h3>На платформе <span class="tag t-data">процесс job + сценарии auto</span></h3>
+    <p style="margin:0;font-size:14px">Уровни «разворачиваются» в состояния и рёбра: каждому уровню — своё состояние, свой таймер, своё ребро.</p>
+<pre># процесс job вида im (фрагмент)
+states:
+  new:         { category: wait }
+  pending_l1:  { category: wait }
+  pending_l2:  { category: wait }
+  in_progress: { category: active }
+  closed:      { category: final }
+edges:
+  - { id: create, from: [absent], to: new, actor: вызывающий,
+      launch: action, guards: [], effects: [timer_set] }
+  - { id: claim, from: [new, pending_l1, pending_l2], to: in_progress,
+      actor: адресат, launch: door,
+      guards: [under_limit_active],          # без no_due_pending: ручное выигрывает
+      effects: [set_owner, timer_close] }
+  - { id: escalate_l1, from: [new], to: pending_l1, actor: служба job,
+      launch: action, guards: [deadline_due],
+      effects: [timer_handled, assign_addressee, timer_set] }
+  - { id: escalate_l2, from: [pending_l1], to: pending_l2, …то же… }
+  - { id: ceiling, from: [pending_l2], to: pending_l2,
+      launch: action, guards: [deadline_due], effects: [timer_handled, breach] }
+timers:
+  reaction_0: { at: {after: 300}, grace: 0, edge: escalate_l1,
+                set_on: [create],      close_on: [claim] }
+  reaction_1: { at: {after: 120}, grace: 0, edge: escalate_l2,
+                set_on: [escalate_l1], close_on: [claim] }
+  reaction_2: { at: {after: 90},  grace: 0, edge: ceiling,
+                set_on: [escalate_l2], close_on: [claim] }
+
+# сценарий auto (один из трёх сценариев срока)
+name: "МИ: срок реакции, уровень 0"
+start: deadline
+deadline: { sub: job, rows: works,
+  at: /timers/reaction_0/at,  paused: /timers/reaction_0/paused,
+  handled: /timers/reaction_0/handled,
+  instance: /timers/reaction_0/instance, grace: /timers/reaction_0/grace }
+then:
+  - { sub: job, action: transition, target: { from_event: true },
+      params: { edge: escalate_l1 } }   # адресата так передать нельзя: правило разделения
+  - { sub: auto, action: alarm, target: …, text: "Эскалация: уровень 1" }</pre>
+  </div>
+</div>
+
+<!-- ============ ИТОГ ============ -->
+<h2>4. Что легло, а что нет</h2>
+<table>
+  <tr><th style="width:34%">Что делает МИ</th><th style="width:12%">На платформе</th><th>Как и почему</th></tr>
+  <tr><td>Появление инцидента по тревоге</td><td class="ok">ложится</td><td>Сценарий auto по событию → действие job <code>create</code>.</td></tr>
+  <tr><td>Взять, с лимитом активных</td><td class="ok">ложится</td><td><code>under_limit_active</code>, ответ сразу <code>200</code>/<code>409</code>.</td></tr>
+  <tr><td>«Взятие выигрывает у таймера»</td><td class="ok">ложится</td><td>Не ставить <code>no_due_pending</code>; <code>claim</code> закрывает таймер, опоздавший вызов срока ничего не меняет.</td></tr>
+  <tr><td>Журнал</td><td class="ok">ложится</td><td>История фактов работы ведётся сама.</td></tr>
+  <tr><td>Карточку у прежнего адресата закрыть</td><td class="ok">ложится</td><td>Наша страница по событию из потока — код фронта, не сервера.</td></tr>
+  <tr><td>Уровни эскалации</td><td class="mid">иначе</td><td>В ядре P/13 у таймера одно ребро и эффекта «номер уровня» нет → каждый уровень становится состоянием, таймером и ребром. В AGT A/01.1 уровень — поле работы, эскалация — одно ребро (R117, R124); в P/13 это не перенесено.</td></tr>
+  <tr><td>Админ меняет число уровней или их сроки</td><td class="mid">иначе</td><td>Сейчас — правка настройки. На платформе — новая ревизия процесса (меняется сама машина) плюс правка сценариев auto.</td></tr>
+  <tr><td>Кто адресат уровня</td><td class="no">нет в P/13</td><td><code>assign_addressee</code> в P/13 — выбор человека из группы самим job, переадресации на уровень нет. Передавать адресата параметром сценария auto нельзя: правило разделения. В A/01.1 — эффект <code>set_addressee_level</code>.</td></tr>
+  <tr><td>Оповещение нового адресата</td><td class="mid">частично</td><td>Шаг auto <code>alarm</code> или <code>escalate</code> — общая тревога, а не наше адресное оповещение со звуком.</td></tr>
+  <tr><td>Срок реакции по приоритету и уточнениям (240 / 300 / 420 / 900 с)</td><td class="no">нет в форме</td><td>P/13.3 требует нормативы по приоритету и уровню, но форма таймера P/13.4 — одна константа <code>{after: N}</code>. В A/01.1-R114 — нормативы по полосе приоритета и уровню.</td></tr>
+  <tr><td>«Адресат уровня может принять» (права, доступ к камере)</td><td class="no">нет в P/13</td><td>В реестре P/13 нет; в A/01.1 — <code>level_target_can_accept</code> с пропуском уровня (R117). Эскалация уйдёт тому, кто не может взять.</td></tr>
+  <tr><td>Выбор исхода: эскалация / потолок / эскалация выключена</td><td class="mid">иначе</td><td>Выбирается не условием, а формой процесса: выключено — публикуем процесс без уровней.</td></tr>
+  <tr><td>Проверка «адресат не сменился» при взятии</td><td class="mid">частично</td><td>Состояние дверь проверяет (<code>edge_not_from_state</code>), адресата — нет.</td></tr>
+</table>
+
+<h2>5. Что видно из этого куска</h2>
+<ul class="tight big">
+  <li><b>Объём данных сопоставим.</b> У нас около 60 строк, на платформе примерно вдвое больше, и они лежат в двух местах: процесс job и сценарии auto. Непостижимой громады нет — данные читаются.</li>
+  <li><b>На ядре P/13 настройка становится устройством машины.</b> У нас админ правит «уровни, адресаты, сроки» как настройку. На ядре P/13 это меняет число состояний и рёбер. В нормах AGT A/01.1 уровни и нормативы — данные процесса, и машина от них не меняется.</li>
+  <li><b>Сервера у нас нет, страница остаётся.</b> Взятие, поток, ответ сразу дают общие двери job. Наша работа — данные и экран.</li>
+  <li><b>Упирается всё в неперенесённое из AGT в job:</b> срок по нормативу с уточнениями, «адресат уровня может принять», адресат уровня. Как закрыть — <a href="cel-three-gaps.html">четыре просьбы</a>; эскалацию закрывают три из них, без выражений.</li>
+</ul>
+
+<p class="sub" style="margin-top:28px">Источники: машина МИ — <code>Specification/Workflow_machine/workflow_schema.v1.json</code>; платформа (коммит <code>c1f8032f87</code>) — <code>Platform/13-job/ru/spec/13.1-job.norms.md</code> (машина как данные), <code>13.4-job.norms.md</code> N1.1 (таймеры), <code>13-job/spec/13-job.api.openapi.yaml</code> (дверь перехода), <code>11-auto/ru/spec/11.1-auto.norms.md</code> N1.1, N1.4, N1.6 (сценарий, срок, шаги). Данные платформы на этой странице написаны нами и вычислителем не проверены.</p>
+
+</main>
+</body>
+</html>
