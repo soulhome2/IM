@@ -12745,7 +12745,7 @@
               "additionalProperties": true,
               "description": "Строка таблицы: столбцы в camelCase, `guid` — идентификатор"
             },
-            "description": "Типы событий (`source_actions`)"
+            "description": "Типы событий (`source_event_types`)"
           },
           "sources": {
             "type": "array",
