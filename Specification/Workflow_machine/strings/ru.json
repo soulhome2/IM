@@ -607,5 +607,8 @@
   "workflow.form.change_priority.field.comment": "Причина",
   "workflow.form.change_priority.field.comment.placeholder": "Почему меняется приоритет",
   "workflow.guard.priority_unchanged": "Выбран тот же приоритет",
-  "workflow.journal.priority_changed": "Приоритет изменён: {from} → {to}. Причина: {comment}"
+  "workflow.journal.priority_changed": "Приоритет изменён: {from} → {to}. Причина: {comment}",
+  "workflow.error.camera_link_changed": "Связь камер уже изменил кто-то другой — загрузите свежую",
+  "workflow.error.precondition_required": "Клиент не прислал версию, которую видел: изменение не записано",
+  "workflow.error.device_in_other_link": "Устройство «{device}» уже в связи «{link}» — сначала уберите его оттуда"
 }

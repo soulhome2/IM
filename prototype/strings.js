@@ -609,7 +609,10 @@ window.IM_STRINGS = {
     "workflow.form.change_priority.field.comment": "Reason",
     "workflow.form.change_priority.field.comment.placeholder": "Why the priority changes",
     "workflow.guard.priority_unchanged": "The same priority is selected",
-    "workflow.journal.priority_changed": "Priority changed: {from} → {to}. Reason: {comment}"
+    "workflow.journal.priority_changed": "Priority changed: {from} → {to}. Reason: {comment}",
+    "workflow.error.camera_link_changed": "Someone else has already changed the camera link — load the fresh one",
+    "workflow.error.precondition_required": "The client did not send the version it saw: nothing was written",
+    "workflow.error.device_in_other_link": "Device «{device}» is already in the link «{link}» — remove it from there first"
   },
   "ru": {
     "workflow.state.new": "Новое",
@@ -1219,6 +1222,9 @@ window.IM_STRINGS = {
     "workflow.form.change_priority.field.comment": "Причина",
     "workflow.form.change_priority.field.comment.placeholder": "Почему меняется приоритет",
     "workflow.guard.priority_unchanged": "Выбран тот же приоритет",
-    "workflow.journal.priority_changed": "Приоритет изменён: {from} → {to}. Причина: {comment}"
+    "workflow.journal.priority_changed": "Приоритет изменён: {from} → {to}. Причина: {comment}",
+    "workflow.error.camera_link_changed": "Связь камер уже изменил кто-то другой — загрузите свежую",
+    "workflow.error.precondition_required": "Клиент не прислал версию, которую видел: изменение не записано",
+    "workflow.error.device_in_other_link": "Устройство «{device}» уже в связи «{link}» — сначала уберите его оттуда"
   }
 };

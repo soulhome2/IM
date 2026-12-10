@@ -347,9 +347,16 @@ def check_fixture(w, err):
         for d in a.get("devices", []):
             if d not in devices:
                 err.append(f"эталон: группа доступа «{a.get('name')}» — нет устройства {d}")
-    # Связи камер (§19.1, RULE-49, RULE-70): многие-ко-многим — у связи название, хотя бы одно устройство
+    # Связи камер (§19.1, RULE-49, RULE-70, решение 2026-12-10): у связи название, хотя бы одно устройство
     # и одна камера, устройства существуют, в cameras — только камеры набора, без повторов внутри связи;
-    # у инцидента своих камер нет — они из связей его источника
+    # устройство — не больше чем в одной связи, камера — в любом числе; у инцидента своих камер нет —
+    # они из связи его источника
+    link_of = {}
+    for link in fx.get("cameraLinks", []):
+        for dev in link.get("devices", []):
+            if dev in link_of:
+                err.append(f"эталон: устройство {dev} — в связях «{link_of[dev]}» и «{link.get('name') or link.get('id')}», а может быть только в одной (§19.1)")
+            link_of.setdefault(dev, link.get("name") or link.get("id"))
     for link in fx.get("cameraLinks", []):
         name = link.get("name") or link.get("id")
         if not link.get("name"):
@@ -1156,6 +1163,7 @@ def check_doc_numbers(w, o, err):
     skipped_priorities = sum(1 for op in skipped if "/admin/priorities" in op)
     skipped_help_links = sum(1 for op in skipped if "/admin/help-links" in op)
     skipped_duty_groups = sum(1 for op in skipped if "/admin/duty-groups" in op)
+    skipped_camera_links = sum(1 for op in skipped if "/admin/camera-links" in op)
 
     def text(*parts):
         with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
@@ -1178,7 +1186,7 @@ def check_doc_numbers(w, o, err):
         ("BACKEND.md", r"(\d+) операц\w*, плюс (\d+) служебн", [("операций", len(ops) - test_ops), ("служебных", test_ops)]),
         ("BACKEND.md", r"(\d+) состояни\w*, (\d+) переход\w*, (\d+) услови\w*, (\d+) эффект", [("состояний", len(w["states"])), ("переходов", len(w["transitions"])), ("условий", len(w["registries"]["guards"])), ("эффектов", len(w["registries"]["effects"]))]),
         ("BACKEND.md", r"нужны (\w+) служебн\w+ операц", [("служебных операций", test_ops)]),
-        ("BACKEND.md", r"Тесты не проверяют (\d+) операц\w*: редактор схемы \(`[^`]+`, (\d+)\), правку справочника приоритетов \(`[^`]+`, (\d+)\), правку справочных ссылок \(`[^`]+`, (\d+)\) и правку дежурных групп \(`[^`]+`, (\d+)\)", [("непроверяемых операций", len(skipped)), ("редактора схемы", skipped_schemas), ("правки приоритетов", skipped_priorities), ("правки справочных ссылок", skipped_help_links), ("правки дежурных групп", skipped_duty_groups)]),
+        ("BACKEND.md", r"Тесты не проверяют (\d+) операц\w*: редактор схемы \(`[^`]+`, (\d+)\), правку справочника приоритетов \(`[^`]+`, (\d+)\), правку справочных ссылок \(`[^`]+`, (\d+)\), правку дежурных групп \(`[^`]+`, (\d+)\) и правку связей камер \(`[^`]+`, (\d+)\)", [("непроверяемых операций", len(skipped)), ("редактора схемы", skipped_schemas), ("правки приоритетов", skipped_priorities), ("правки справочных ссылок", skipped_help_links), ("правки дежурных групп", skipped_duty_groups), ("правки связей камер", skipped_camera_links)]),
         ("корневой README", r"сейчас версия (\d+)", [("версия правил", version)]),
         ("корневой README", r"Приведена к правилам v(\d+)", [("версия правил", version)]),
         ("машина ($comment)", r"версия v(\d+)", [("версия правил", version)]),

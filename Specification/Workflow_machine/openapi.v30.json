@@ -1579,7 +1579,7 @@
         ],
         "operationId": "getIncidentMedia",
         "summary": "Камеры и карта инцидента",
-        "description": "Vision §3. Камеры, связанные с событием, для видеомонитора (архив и online) и план площадки с маркером места сработки.\n\nКамеры — из связей устройства-источника (§19.1), первая — главная; `isSource` отмечает камеру, которая сама источник события. Ссылки на поток отдаются как готовые URL с временем начала архива, чтобы плеер не собирал их сам.",
+        "description": "Vision §3, §22.10. Камеры и план инцидента для колонки камер: клиент запрашивает их для выбранной строки очереди, у которой в `mediaKinds` есть `video`, не открывая карточку; у открытой карточки камеры уже в `media`. Камеры — камеры связи устройства-источника по порядку (§19.1), первая — главная, ровно как `media.cameras` карточки; без камер без доступа (§5); `isSource` отмечает камеру, которая сама источник события. Инцидент, которого оператор не видит, — `404`, как у карточки. План (`map`) — пока всегда `null`.",
         "responses": {
           "200": {
             "description": "Медиаконтекст",
@@ -2162,7 +2162,7 @@
         ],
         "operationId": "listCameraLinks",
         "summary": "Связи камер",
-        "description": "§19.1 (RULE-49, RULE-70). Связи многие-ко-многим: название, устройства, камеры по порядку показа. Камеры инцидента — из всех связей его устройства-источника, без повторов, первая — главная. Связь — свойство места: одна связь покрывает все устройства зоны. Право `incident:schema:admin`, без него — `403 PERMISSION_DENIED`.",
+        "description": "§19.1 (RULE-49, решение 2026-12-10). Связи поста: название, версия, устройства, камеры по порядку показа. Устройство — не больше чем в одной связи, камера — в любом числе. Камеры инцидента — камеры связи его устройства-источника по порядку, первая — главная. Устройства, удалённые сверкой агента, приходят с `removed: true`, связь без живых устройств или камер тоже приходит. Право `incident:schema:admin`, без него — `403 PERMISSION_DENIED`.",
         "responses": {
           "200": {
             "description": "Связи камер",
@@ -2182,6 +2182,193 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "createCameraLink",
+        "summary": "Создать связь камер",
+        "description": "§19.1. Новая связь, версия связи — 1. Запись журнала настроек «создал» у объекта `camera_link` (§12.4). Право `incident:schema:admin`, без него — `403 PERMISSION_DENIED`. Встроенный сервер прототипа не выполняет: связи правятся в конфигураторе продукта (решение 2026-12-10).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CameraLinkChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создана",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/operator/admin/camera-links/{guid}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "updateCameraLink",
+        "summary": "Изменить связь камер",
+        "description": "§19.1. Связь заменяется целиком: название, устройства, камеры по порядку. Версия связи растёт. В `If-Match` — версия связи, которую видел администратор (`\"<version>\"`); чужая — `412 VERSION_CONFLICT`, ничего не записано, конфигуратор предлагает загрузить свежую. Запись журнала настроек «изменил» у объекта `camera_link`: значение до и после целиком (§12.4). Право `incident:schema:admin`, без него — `403 PERMISSION_DENIED`. Встроенный сервер прототипа не выполняет: связи правятся в конфигураторе продукта (решение 2026-12-10).",
+        "parameters": [
+          {
+            "name": "guid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Идентификатор связи"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Версия связи (`\"<version>\"`), которую видел администратор. Не совпала — `412`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CameraLinkChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Изменена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "description": "`If-Match` не совпал с версией связи: `412 VERSION_CONFLICT`, ключ `workflow.error.camera_link_changed` — связь успел изменить другой администратор.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "428": {
+            "description": "Нет заголовка `If-Match`: `428 PRECONDITION_REQUIRED`, ключ `workflow.error.precondition_required`, ничего не записано.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "deleteCameraLink",
+        "summary": "Удалить связь камер",
+        "description": "§19.1. Удаляет связь. Её устройства остаются без камер, пока их не добавят в другую связь. `If-Match` — как у правки. Запись журнала настроек «удалил» у объекта `camera_link`: значение до (§12.4). Право `incident:schema:admin`, без него — `403 PERMISSION_DENIED`. Встроенный сервер прототипа не выполняет: связи правятся в конфигураторе продукта (решение 2026-12-10).",
+        "parameters": [
+          {
+            "name": "guid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Идентификатор связи"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Версия связи (`\"<version>\"`), которую видел администратор. Не совпала — `412`."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Удалена"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "description": "`If-Match` не совпал с версией связи: `412 VERSION_CONFLICT`, ключ `workflow.error.camera_link_changed` — связь не удалена.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Нет заголовка `If-Match`: `428 PRECONDITION_REQUIRED`, ключ `workflow.error.precondition_required`, ничего не записано.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -2517,7 +2704,8 @@
                 "customer",
                 "maintenance_window",
                 "source",
-                "source_group"
+                "source_group",
+                "camera_link"
               ]
             },
             "description": "Вид объекта."
@@ -2661,7 +2849,8 @@
                 "customer",
                 "maintenance_window",
                 "source",
-                "source_group"
+                "source_group",
+                "camera_link"
               ]
             },
             "description": "Вид объекта."
@@ -3329,7 +3518,8 @@
                 "customer",
                 "maintenance_window",
                 "source",
-                "source_group"
+                "source_group",
+                "camera_link"
               ]
             },
             "description": "Вид объекта."
@@ -8420,6 +8610,11 @@
               ]
             }
           },
+          "cameraCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "§22.10. Сколько камер инцидента видит оператор — столько, сколько придёт в `media.cameras` карточки и в `GET …/media` (камеры связи источника, без камер без доступа, §5). Камер нет — 0 и в `mediaKinds` нет `video`. Для значка камер с числом в строке очереди; само число из карты «устройство → камеры» в памяти, без запроса в базу на строку. Нет поля — клиент считает 0."
+          },
           "schemaVersion": {
             "type": "integer",
             "description": "§14.6. На какой версии схемы инцидент создан — на ней он и доигрывает."
@@ -9715,7 +9910,7 @@
         "properties": {
           "cameras": {
             "type": "array",
-            "description": "Камеры всех связей устройства-источника без повторов (§19.1), первая — главная. Vision §3: состав может расширяться камерами региона.",
+            "description": "Камеры связи устройства-источника по порядку (§19.1), первая — главная. Число не ограничено. Камеры без доступа оператора (§5) не приходят; нет ни одной — массив пуст, панели камер нет (§22.10). Vision §3: состав может расширяться камерами региона.",
             "items": {
               "type": "object",
               "properties": {
@@ -9726,26 +9921,47 @@
                 "name": {
                   "type": "string"
                 },
+                "isMain": {
+                  "type": "boolean",
+                  "description": "Главная камера — первая камера инцидента (§19.1). Ровно одна в непустом списке."
+                },
                 "isSource": {
                   "type": "boolean",
                   "description": "Камера — сама устройство-источник события."
                 },
+                "video": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "description": "Можно ли показать видео камеры (§22.10).",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "description": "Почему видео нет или что оно есть. Сейчас единственное значение — `not_linked`: камера не связана с видеосервером, на её месте заглушка «Камера не связана с видеосервером». Список значений будет расширяться (видео через VMS); значение, которого клиент не знает, — заглушка «Видео недоступно».",
+                      "example": "not_linked"
+                    }
+                  }
+                },
                 "archiveUrl": {
                   "type": "string",
+                  "description": "Адрес архива. До подключения видео (второе изменение камер) всегда `null`.",
                   "nullable": true
                 },
                 "liveUrl": {
                   "type": "string",
+                  "description": "Адрес живого видео. До подключения видео (второе изменение камер) всегда `null`.",
                   "nullable": true
                 },
                 "archiveStartAt": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "С какого момента открывать архив: обычно за 2 минуты до события.",
+                  "description": "С какого момента открывать архив — время события (§22.10).",
                   "nullable": true
                 },
                 "thumbnailUrl": {
                   "type": "string",
+                  "description": "Кадр камеры. До подключения видео (второе изменение камер) всегда `null`.",
                   "nullable": true
                 }
               }
@@ -9929,7 +10145,7 @@
       },
       "CameraLink": {
         "type": "object",
-        "description": "§19.1 (RULE-70). Связь многие-ко-многим: название, устройства и камеры по порядку показа. Устройство и камера могут входить в несколько связей. Камеры инцидента — камеры всех связей его устройства-источника, без повторов: связи — в порядке списка, камеры — в порядке связи; первая — главная. Пустых связей нет.",
+        "description": "§19.1 (решение 2026-12-10). Связь: название, устройства и камеры по порядку показа. Устройство — не больше чем в одной связи, камера — в любом числе связей. Камеры инцидента — камеры связи его устройства-источника по порядку; первая — главная. Пустых связей не сохраняют. Устройство, удалённое сверкой агента, остаётся в связи с `removed: true`; связь, где живых устройств или камер не осталось, остаётся в списке и камер не даёт.",
         "required": [
           "guid",
           "name",
@@ -9945,10 +10161,15 @@
             "type": "string",
             "description": "Название связи для администратора, например «Кассовая зона»."
           },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Версия связи: растёт с каждой правкой. Правка и удаление присылают её в `If-Match` (`\"<версия>\"`); чужая — `412`. Сервер продукта присылает всегда; встроенный сервер прототипа — нет (связи в нём не правятся). Нет поля — правка недоступна, клиент перечитывает список."
+          },
           "devices": {
             "type": "array",
             "minItems": 1,
-            "description": "Устройства, для которых показываются камеры связи.",
+            "description": "Устройства, для которых показываются камеры связи. Любое устройство поста, в том числе камера; каждое — не больше чем в одной связи.",
             "items": {
               "type": "object",
               "required": [
@@ -9961,7 +10182,12 @@
                   "format": "uuid"
                 },
                 "name": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "Имя устройства; у удалённого сверкой — последнее известное."
+                },
+                "removed": {
+                  "type": "boolean",
+                  "description": "Устройство удалено сверкой агента (`/sync/sources`): в редакторе — пометка «удалено агентом», камер инцидентам не даёт. Нет поля — устройство живое."
                 }
               }
             }
@@ -9969,7 +10195,7 @@
           "cameras": {
             "type": "array",
             "minItems": 1,
-            "description": "Камеры по порядку показа.",
+            "description": "Камеры по порядку показа. Пока у устройств нет признака «камера», камерой может быть любое устройство поста; одно устройство может стоять и в `devices`, и в `cameras`.",
             "items": {
               "type": "object",
               "required": [
@@ -9982,7 +10208,12 @@
                   "format": "uuid"
                 },
                 "name": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "Имя устройства; у удалённого сверкой — последнее известное."
+                },
+                "removed": {
+                  "type": "boolean",
+                  "description": "Устройство удалено сверкой агента (`/sync/sources`): в редакторе — пометка «удалено агентом», камер инцидентам не даёт. Нет поля — устройство живое."
                 }
               }
             }
@@ -11710,7 +11941,8 @@
               "customer",
               "maintenance_window",
               "source",
-              "source_group"
+              "source_group",
+              "camera_link"
             ]
           },
           "objectId": {
@@ -12051,7 +12283,8 @@
               "customer",
               "maintenance_window",
               "source",
-              "source_group"
+              "source_group",
+              "camera_link"
             ]
           },
           "objectId": {
@@ -14616,6 +14849,43 @@
               "name": "Старшие операторы"
             }
           ]
+        }
+      },
+      "CameraLinkChange": {
+        "type": "object",
+        "required": [
+          "name",
+          "deviceGuids",
+          "cameraGuids"
+        ],
+        "description": "§19.1. Связь целиком: название, устройства, камеры по порядку показа. Устройства и камеры — живые устройства поста (`sources`, не удалённые сверкой); одно устройство может стоять в обоих списках. Нарушение — `422 FORM_FIELD_INVALID`, в `details.field` — имя поля. Устройство, которое уже стоит в другой связи, — `422` с `details.field: \"deviceGuids\"`, `details.device` (guid устройства) и `details.link` (guid связи, где оно стоит), ключ `workflow.error.device_in_other_link` с подстановками `device` и `link` — их имена.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Название; пробелы по краям обрезаются, пустое — `details.field: \"name\"`."
+          },
+          "deviceGuids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Устройства. Пусто, повтор, чужое или удалённое сверкой устройство — `details.field: \"deviceGuids\"`; устройство из другой связи — то же поле, плюс `details.device` и `details.link`."
+          },
+          "cameraGuids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Камеры по порядку показа. Пусто, повтор, чужое или удалённое сверкой устройство — `details.field: \"cameraGuids\"`."
+          }
         }
       }
     }
