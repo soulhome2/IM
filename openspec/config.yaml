@@ -1,0 +1,41 @@
+schema: spec-driven
+
+context: |
+  Language: Russian
+  All artifacts must be written in Russian, простыми словами.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Проект — Incident Manager (МИ), этап проектирования: правила, машина состояний, кликабельный прототип.
+  Production-код — в других репозиториях, ветки feature/im_operator: сервер ~/Work/incident-manager-server (Go),
+  конфигуратор и место оператора ~/Work/incident-manager (React), облако ~/Work/axxoncloudgo.
+  Решение 2026-12-10: новые функции делаются сразу в продукте и показываются на стенде частями;
+  прототип для них не расширяется.
+  Памятка и таблица проверок — CLAUDE.md в корне. Порядок чтения — README.md.
+
+  Источники истины, OpenSpec их не заменяет:
+  - правила жизненного цикла инцидента — Specification/State_rules/States rules IM.md (разделы §N),
+    журнал — Specification/State_rules/CHANGELOG.md;
+  - машина — Specification/Workflow_machine/workflow_schema.v1.json (CEL), контракт — openapi.json;
+  - машина сценариев — Specification/Scenario_machine/.
+  Спеки openspec/specs/ описывают новые области и ссылаются на разделы правил (§N), а не пересказывают их.
+  Прототип исполняет машину и своей логики правил не держит.
+
+rules:
+  proposal:
+    - Назови затронутые разделы правил (§N) и слои — правила, машина, контракт, прототип, im-server, configurator.
+    - Явно перечисли, что не входит в изменение.
+  specs:
+    - Имя требования начинай с раздела правил, если он есть, например «§22 Окно камер инцидента».
+    - Сценарии пиши через GIVEN/WHEN/THEN глазами оператора или администратора.
+  design:
+    - Сгенерированные файлы (таблица в CLAUDE.md) руками не правятся — указывай исходник и команду сборки.
+  tasks:
+    - Первые задачи — правила и CHANGELOG, затем машина или контракт со сборкой (python3 tools/build_workflow.py), затем сервер, затем клиент; в конце — сборка на стенд и показ.
+    - Для каждой задачи укажи проверки из таблицы «Что поменял → что проверить» в CLAUDE.md.
+    - Задачи в других репозиториях — со ссылкой на репозиторий и ветку.
+
+operations:
+  apply:
+    guidance:
+      - Перед правкой — git fetch; коммит и push только по просьбе пользователя.
+      - Не прогнал проверку — так и сказать, с причиной.
