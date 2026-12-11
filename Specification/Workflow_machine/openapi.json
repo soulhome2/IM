@@ -8418,6 +8418,46 @@
               "null"
             ],
             "description": "Страница, на которой инцидент из focusGuid при тех же фильтрах; null — не виден"
+          },
+          "numberMatches": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/NumberMatch"
+            },
+            "description": "Текст search — префикс номера и цифры: видимые инциденты, чей номер начинается с них, равный номер — первым, дальше по убыванию номера; фильтры очереди не учитываются. Нет поля или пусто — списка нет. Список items и total от поля не зависят"
+          }
+        }
+      },
+      "NumberMatch": {
+        "type": "object",
+        "description": "Строка списка под полем поиска очереди (§7, «Поиск очереди»): инцидент, номер которого начинается с введённого",
+        "required": [
+          "guid",
+          "number",
+          "state",
+          "exact"
+        ],
+        "properties": {
+          "guid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "examples": [
+              "INC-1852"
+            ]
+          },
+          "eventType": {
+            "$ref": "#/components/schemas/EventType"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StateId"
+          },
+          "exact": {
+            "type": "boolean",
+            "description": "Номер равен введённому числу: такая строка первая, её открывает Enter без выделения"
           }
         }
       },
