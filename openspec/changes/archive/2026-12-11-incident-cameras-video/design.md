@@ -8,7 +8,7 @@
 - **Сверка устройств** (`appservice/sync/sync_source.go`): агент шлёт `[{uid, name, typeUid, isOnline, address?}]`; сервер сравнивает по `uid`, создаёт, обновляет, помечает удалённым. Поле `address` уже проходит тем же путём: `nil` — поля не было.
 - **Таблица `sources`**: признака «камера» и ссылки на VMS нет. Миграции — `internal/im/service/storing/migrations/00N_*.sql`, последняя `003`.
 - **Клиент облака** (`internal/externalclient/cloud`): публичный адрес `IM_CLOUD_URL` (запросы с токеном пользователя) и S2S `IM_S2S_CLOUD_URL` (бэкенд облака, порт 8000 на стенде). `model.User.ID` — номер пользователя в облаке.
-- **Проверено на стенде** ([70](../../../research/integration/70-video-map-vms.md)):
+- **Проверено на стенде** ([70](../../../../research/integration/70-video-map-vms.md)):
   - `GET {configsync}/api/v1/configsync/internal/cameras?domainId=3&filter[accessPoints]=…` (без токена, на стенде `127.0.0.1:9006`) — камера или `null`;
   - `GET /api/v3/ac-backend/domains/{id}` с токеном пользователя — `domain.status`, `domain.webClientURL` и `userCapabilities`; у пользователя без прав на домен `userCapabilities` = `null`, а `embedded.html` отвечает ему 403;
   - S2S `/ac/v1/domains/{id}` отдаёт только `id, name, type` — ни статуса, ни адреса вебклиента;
