@@ -200,9 +200,15 @@
   // его значение по умолчанию или первый доступный вариант; текстовые поля — комментарий
   function formFor(action, overrides) {
     const values = { comment: "тест" };
-    Object.entries((action && action.fieldOptions) || {}).forEach(([name, field]) => {
+    const rules = (action && action.fieldRules) || {};
+    // Поле, зависящее от другого (dependsOn), выбирается после него: порядок ключей fieldOptions
+    // по контракту ничего не значит — сервер может отдать причину раньше результата
+    const depth = (name, seen = []) => (rules[name] && rules[name].dependsOn && !seen.includes(name) ? 1 + depth(rules[name].dependsOn, [...seen, name]) : 0);
+    const fields = Object.entries((action && action.fieldOptions) || {});
+    fields.sort(([a], [b]) => depth(a) - depth(b));
+    fields.forEach(([name, field]) => {
       // Вариант, зависящий от другого поля (forValues), — только при его выбранном значении
-      const dep = (((action && action.fieldRules) || {})[name] || {}).dependsOn;
+      const dep = (rules[name] || {}).dependsOn;
       const enabled = field.options.filter((o) => !o.disabled && (!o.forValues || o.forValues.includes(values[dep])));
       const pick = enabled.some((o) => o.id === field.defaultValue) ? field.defaultValue : enabled[0] && enabled[0].id;
       if (pick) values[name] = pick;
