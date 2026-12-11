@@ -1253,8 +1253,6 @@
           guid: id,
           name: deviceSpec(id).name,
           isSource: id === src,
-          archiveUrl: null,
-          liveUrl: null,
           archiveStartAt: iso(ev.occurredAt),
           thumbnailUrl: deviceSpec(id).thumbnailUrl,
         })),

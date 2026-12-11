@@ -1,0 +1,15 @@
+import { launch, token, WCB, sleep, ap, cellsIn } from './lib.mjs';
+const b = await launch(490, 320); const tok = await token(b);
+const p = await b.newPage();
+await p.goto(WCB + 'manifest/manifest.json', { waitUntil: 'domcontentloaded' }).catch(() => {});
+await p.evaluate(() => { const k = 'preferences'; const v = JSON.parse(localStorage.getItem(k) || '{}'); v.timelinePosition = 'horizontal'; localStorage.setItem(k, JSON.stringify(v)); });
+await p.goto(WCB + `?cams=${ap(1)},${ap(4)}&mode=arch&time=20261211T090140&authToken=` + encodeURIComponent(tok), { waitUntil: 'domcontentloaded' });
+await sleep(12000);
+const st = async () => (await p.evaluate(`(${cellsIn})(document)`)).map(c => `${c.title} ${c.size} ${c.time || '-'}`).join(' ; ');
+const play = await p.$('#at-archive-control-play-pause');
+console.log('start', await st(), '| play', play && await play.boundingBox());
+await p.screenshot({ path: 'horiz-0.png' });
+await play.click(); await sleep(6000);
+console.log('after play', await st());
+await p.screenshot({ path: 'horiz-1.png' });
+await b.close();
