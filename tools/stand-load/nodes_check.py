@@ -6,7 +6,7 @@ sys.argv = [sys.argv[0], "0", "0", "/tmp/x", "только=none"] + sys.argv[1:]
 ports = [int(p) for p in sys.argv[5:]]
 src = open(__file__.replace("nodes_check.py", "cross_node.py")).read().split("ADMIN = cloud_login")[0]
 exec(src)
-ADMIN = cloud_login("test@axxonnet.test", test_pass()); OP = cloud_login("load-op-01@axxonnet.test", "111111")
+ADMIN = cloud_login(env.ADMIN_EMAIL, test_pass()); OP = cloud_login(env.op_email(1), env.op_pass())
 for p in ports:
     n = Node(p, str(p))
     c, st, ms, _ = n.call("GET", "/operator/admin/system-status", ADMIN)

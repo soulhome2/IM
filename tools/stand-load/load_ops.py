@@ -2,7 +2,7 @@
 """Нагрузочный прогон стенда: N операторов load-op-NN ходят по очереди как люди, эмулятор подаёт события.
 
 Запуск: python3 -I load_ops.py <операторов> <сек между пачками> <минут> [метка]
-Пишет в imdb стенда: перед запуском снять дамп. Итог — load/out/<метка>/:
+Пишет в imdb стенда: перед запуском снять дамп. Итог — <IM_LOAD_OUT_DIR>/<метка>/:
   log.jsonl     — каждый запрос: кто, что, код, мс, байт (и outcome переходов);
   stream.jsonl  — каждое incident.created из /operator/stream у каждого оператора: кто, инцидент, время прихода;
   labels.txt, emit.jsonl — пачки эмулятора и время их подачи; ids.json — id операторов; summary.json.
@@ -12,21 +12,19 @@
 """
 import uuid
 import http.client, json, os, random, ssl, subprocess, sys, threading, time, urllib.parse, statistics
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import standenv as env
 
-HOST = "axxonnet.test"
-BASE = "/api/v1/im-backend"
-CA = os.path.expanduser("~/Work/axxoncloudgo/tools/util/rootCA.axxonnet.test.pem")
-STAND = os.path.expanduser("~/Work/stand")
-EMU = os.path.join(STAND, "bin/agent-emulator")
+HOST = env.HOST
+BASE = env.API_BASE
 # replay эмулятора получает 401 (ключа HMAC нет в базе) — та же пачка через прямой вход X-Dev-Agent
-REPLAY = os.path.join(STAND, "load/replay_dev.py")
-CTX = ssl.create_default_context(cafile=CA)
-CTX.verify_flags &= ~ssl.VERIFY_X509_STRICT
+REPLAY = os.path.join(env.HERE, "replay_dev.py")
+CTX = env.ssl_context()
 N = int(sys.argv[1])
 EVERY = float(sys.argv[2])
 MINUTES = float(sys.argv[3])
 RUN = sys.argv[4] if len(sys.argv) > 4 else time.strftime("ops-%Y%m%d-%H%M%S")
-OUT = os.path.join(STAND, "load/out", RUN)
+OUT = os.path.join(env.OUT_DIR, RUN)
 os.makedirs(OUT, exist_ok=True)
 STOP = threading.Event()
 LOCK = threading.Lock()
@@ -60,7 +58,7 @@ class Op:
     def __init__(self, i):
         self.i = i
         self.who = "op%02d" % i
-        self.email = "load-op-%02d@axxonnet.test" % i
+        self.email = env.op_email(i)
         self.tok = None
         self.tok_at = 0
         self.id = None
@@ -78,7 +76,7 @@ class Op:
         c = http.client.HTTPSConnection(HOST, context=CTX, timeout=30)
         t0 = time.time()
         try:
-            c.request("POST", "/api/v3/ac-backend/users/login", json.dumps({"email": self.email, "password": "111111"}),
+            c.request("POST", "/api/v3/ac-backend/users/login", json.dumps({"email": self.email, "password": env.op_pass()}),
                       {"Content-Type": "application/json"})
             r = c.getresponse(); raw = r.read(); code = r.status
         except Exception as e:

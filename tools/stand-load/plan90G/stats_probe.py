@@ -12,23 +12,23 @@
   stats_probe.py csv   <out.jsonl> <n> <span>     — stats.csv: время до первого байта, всего, размер.
 """
 import json, os, ssl, sys, time, urllib.request, urllib.error, urllib.parse, random, datetime
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # standenv.py — папкой выше (до задачи 2 плана 107)
+import standenv as env
 from zoneinfo import ZoneInfo
 
-S = os.path.dirname(os.path.abspath(__file__))
-TOKF = os.path.join(S, "TOKEN")
-CA = os.path.expanduser("~/Work/axxoncloudgo/tools/util/rootCA.axxonnet.test.pem")
-API = "https://axxonnet.test/api/v1/im-backend"
-CTX = ssl.create_default_context(cafile=CA)
-CTX.verify_flags &= ~ssl.VERIFY_X509_STRICT
+TOKF = os.path.join(env.OUT_DIR, "TOKEN")  # не в папке скрипта: она в репозитории
+API = "https://" + env.HOST + env.API_BASE
+CTX = env.ssl_context()
 ZONE = ZoneInfo(os.environ.get("ZONE", "Europe/Moscow"))
 
 
 def login():
-    pw = open(os.path.expanduser("~/Work/stand/test-operator.pass")).read().rstrip("\n")
-    body = json.dumps({"email": "test@axxonnet.test", "password": pw}).encode()
-    r = urllib.request.urlopen(urllib.request.Request("https://axxonnet.test/api/v3/ac-backend/users/login", body,
+    pw = env.admin_pass()
+    body = json.dumps({"email": env.ADMIN_EMAIL, "password": pw}).encode()
+    r = urllib.request.urlopen(urllib.request.Request("https://" + env.HOST + "/api/v3/ac-backend/users/login", body,
                                                       {"Content-Type": "application/json"}), context=CTX, timeout=20)
     tok = json.load(r)["accessToken"]
+    os.makedirs(env.OUT_DIR, exist_ok=True)
     with open(TOKF, "w") as f:
         f.write(tok)
     os.chmod(TOKF, 0o600)

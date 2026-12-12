@@ -5,13 +5,14 @@
 # адрес, :5000. Те же настройки прокси, что в apply-nginx-dev.sh (keepalive 512, без буфера, чтение 1 ч).
 #   run-im-balancer.sh <N>      — поднять (unit im-stand-lb); сначала снять прежний
 #   run-im-balancer.sh stop     — остановить
-#   run-im-balancer.sh <N|stop> [порт=5000] [первый порт серверов=5001] [имя=im-stand-lb] — другой балансировщик (тесты API, ниже)
+#   run-im-balancer.sh <N|stop> [порт=IM_LOAD_PORT] [первый порт серверов=IM_LOAD_FIRST_NODE_PORT] [имя=im-stand-lb] — другой балансировщик (тесты API, ниже)
 set -euo pipefail
-arg="${1:?N или stop}"; LISTEN="${2:-5000}"; FIRST="${3:-5001}"; NAME="${4:-im-stand-lb}"
+. "$(dirname "$(readlink -f "$0")")/standenv.sh"
+arg="${1:?N или stop}"; LISTEN="${2:-$IM_LOAD_PORT}"; FIRST="${3:-$IM_LOAD_FIRST_NODE_PORT}"; NAME="${4:-im-stand-lb}"
 systemctl --user stop "$NAME" 2>/dev/null || true
 sg docker -c "docker rm -f $NAME" >/dev/null 2>&1 || true
 [[ "$arg" == stop ]] && exit 0
-n="$arg"; conf="$HOME/Work/stand/nginx/$NAME.conf"
+n="$arg"; conf="$IM_LOAD_STAND_DIR/nginx/$NAME.conf"
 {
 	echo "worker_processes 2; worker_rlimit_nofile 16384; error_log /dev/stderr warn; pid /tmp/$NAME.pid;"
 	echo "events { worker_connections 8192; }"

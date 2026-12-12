@@ -6,22 +6,22 @@
 ключ шлётся снова до 8 раз. Итог: на каждый ключ — один запрос на выполнение: число строк журнала «hold», «resume» не больше числа ключей,
 по которым был хоть один ответ 200 + число ключей, ответа на которые не было вовсе (неопределённые). Ответ 200 на копию ключа — только с тем же телом."""
 import http.client, json, os, ssl, subprocess, sys, threading, time, uuid, urllib.parse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import standenv as env
 HP, SECS, TH, OUT = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; os.makedirs(OUT, exist_ok=True)
 host, port = HP.split(":"); port = int(port)
-CA = os.path.expanduser("~/Work/axxoncloudgo/tools/util/rootCA.axxonnet.test.pem")
-CTX = ssl.create_default_context(cafile=CA); CTX.verify_flags &= ~ssl.VERIFY_X509_STRICT
-API = "/api/v1/im-backend/operator"
-DBC = subprocess.run("docker ps --format '{{.Names}}' | grep '^ac_db'", shell=True, capture_output=True, text=True).stdout.split()[0]
+CTX = env.ssl_context()
+API = env.API_BASE + "/operator"
 def sql(q):
-    r = subprocess.run(["docker", "exec", DBC, "psql", "-U", "postgres", "imdb", "-Atc", q], capture_output=True, text=True)
+    r = subprocess.run(env.psql("postgres") + ["-Atc", q], capture_output=True, text=True)
     if r.returncode: raise RuntimeError(r.stderr)
     return r.stdout.strip()
-pw = open(os.path.expanduser("~/Work/stand/test-operator.pass")).read().rstrip("\n")
+pw = env.admin_pass()
 TOK = [None, 0]
 def token():
     if time.time() - TOK[1] > 200:
-        c = http.client.HTTPSConnection("axxonnet.test", context=CTX, timeout=30)
-        c.request("POST", "/api/v3/ac-backend/users/login", json.dumps({"email": "test@axxonnet.test", "password": pw}), {"Content-Type": "application/json"})
+        c = http.client.HTTPSConnection(env.HOST, context=CTX, timeout=30)
+        c.request("POST", "/api/v3/ac-backend/users/login", json.dumps({"email": env.ADMIN_EMAIL, "password": pw}), {"Content-Type": "application/json"})
         TOK[0] = json.loads(c.getresponse().read())["accessToken"]; TOK[1] = time.time(); c.close()
     return TOK[0]
 def call(m, p, body=None):
@@ -73,7 +73,7 @@ def pick_new(n):
                 for x in json.loads(raw).get("items", []):
                     if x.get("state") == "new" and x["guid"] not in got: got.append(x["guid"])
         if len(got) >= n: break
-        subprocess.run(["python3", "-I", os.path.expanduser("~/Work/stand/load/replay_dev.py"), "st" + uuid.uuid4().hex[:8]], capture_output=True)
+        subprocess.run(["python3", "-I", os.path.join(env.HERE, "replay_dev.py"), "st" + uuid.uuid4().hex[:8]], capture_output=True)
     return got[:n]
 INC = pick_new(TH); assert len(INC) == TH, "новых инцидентов %d" % len(INC)
 END = time.time() + SECS

@@ -1,8 +1,9 @@
 #!/bin/bash
 # План 99, этап 2, шаг 5: во время нагрузки остановить лидера такта штатно (systemctl stop), потом ещё один узел — нового лидера — SIGKILL.
-#   lead_kill2.sh <каталог прогона> <через сколько секунд первый> <через сколько секунд после первого второй> [первый порт=5001]
+#   lead_kill2.sh <каталог прогона> <через сколько секунд первый> <через сколько секунд после первого второй> [первый порт=IM_LOAD_FIRST_NODE_PORT]
 # Лидер — как в lead_kill.sh (по логам). События — events.log, epoch-секунды.
-D=$1; T1=$2; T2=$3; FIRST=${4:-5001}; EV=$D/events.log; S=~/Work/stand
+. "$(dirname "$(readlink -f "$0")")/standenv.sh"
+D=$1; T1=$2; T2=$3; FIRST=${4:-$IM_LOAD_FIRST_NODE_PORT}; EV=$D/events.log; S=$IM_LOAD_STAND_DIR
 leader_port() {
   local best="" bp="" p t l
   for p in $(seq $FIRST $((FIRST+9))); do

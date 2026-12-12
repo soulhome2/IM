@@ -5,8 +5,9 @@ pg_locks не выданные, живые инциденты, просроче�
 кто держит блокировку у ждущих (pg_blocking_pids: ждущий>держатель~запрос~запрос держателя~состояние).
 python3 -I sampler.py <каталог> [сек=5] [имя бинарника=im-cond-type]"""
 import json, os, subprocess, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import standenv as env
 OUT = sys.argv[1]; EVERY = float(sys.argv[2]) if len(sys.argv) > 2 else 5; BIN = sys.argv[3] if len(sys.argv) > 3 else "im-cond-type"
-C = subprocess.run("docker ps --format '{{.Names}}' | grep ^ac_db", shell=True, capture_output=True, text=True).stdout.strip()
 TCK = os.sysconf("SC_CLK_TCK")
 Q = """select (select count(*) from pg_stat_activity where datname='imdb')||'|'||
 (select count(*) from pg_stat_activity where datname='imdb' and state='active')||'|'||
@@ -23,7 +24,7 @@ coalesce((select string_agg(w.pid||'>'||b.pid||'~'||left(regexp_replace(w.query,
 
 
 def srv():
-    pid = subprocess.run(["pgrep", "-f", "^/home/slava/Work/stand/bin/" + BIN], capture_output=True, text=True).stdout.split()
+    pid = subprocess.run(["pgrep", "-f", "^" + os.path.join(env.STAND_DIR, "bin", BIN)], capture_output=True, text=True).stdout.split()
     if not pid: return None, {}
     p = pid[0]
     st = open(f"/proc/{p}/status").read()
@@ -37,7 +38,7 @@ with open(os.path.join(OUT, "samples.jsonl"), "a") as fo:
     while os.path.exists(os.path.join(OUT, ".running")):
         t = time.time()
         pid, s = srv()
-        r = subprocess.run(["docker", "exec", C, "psql", "-U", "im", "imdb", "-Atc", Q], capture_output=True, text=True).stdout.strip()
+        r = subprocess.run(env.psql() + ["-Atc", Q], capture_output=True, text=True).stdout.strip()
         parts = r.rsplit("|", 1)[0].split("|", 8) if r.count("|") >= 9 else r.split("|", 8)
         rec = {"t": round(t, 2), "pid": pid, **s}
         if prev and s and prev[1].get("cpu_ticks") is not None:

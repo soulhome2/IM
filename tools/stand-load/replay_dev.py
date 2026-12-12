@@ -5,9 +5,11 @@
 Время события (occurredAt) — сейчас, а не дата набора (октябрь): иначе инцидент с первой же секунды просрочен,
 и сервер при любом переходе сперва догоняет таймеры эскалации — взять его нельзя (412, «Ожидает принятия»).
 Запуск: python3 -I replay_dev.py <метка>. Печатает «отправлено N, пропущено 0», код 1 при первой ошибке."""
-import http.client, json, sys, time, uuid
-FX = "/mnt/hgfs/VmWareShared/soul2home/IM/Specification/Workflow_machine/fixtures/demo.json"
-AGENT = "01a18217-5af1-7948-a879-21acffd5fe93"  # агент «Стенд: эмулятор» из таблицы agents
+import http.client, json, os, sys, time, uuid
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import standenv as env
+FX = env.FIXTURE
+AGENT = env.AGENT  # агент «Стенд: эмулятор» из таблицы agents
 run = sys.argv[1]
 fx = json.load(open(FX))
 names = {d["id"]: d["name"] for d in fx["devices"]}
@@ -19,7 +21,7 @@ for inc in fx["incidents"]:
     seen.add(g)
     evs.append((inc["occurredAt"], str(uuid.uuid5(uuid.UUID(g), run)), inc))
 evs.sort(key=lambda x: (x[0], x[1]))  # occurredAt одного формата RFC3339 — порядок строк = порядок времени
-c = http.client.HTTPConnection("127.0.0.1", 5000, timeout=30)
+c = http.client.HTTPConnection("127.0.0.1", env.PORT, timeout=30)
 sent = 0
 now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 for at, guid, inc in evs:

@@ -3,11 +3,12 @@
 потерянные и повторные. Запуск: python3 -I stream_stats.py <каталог прогона>. Итог — stream.json рядом и строка в stdout.
 Инциденты пачки — из imdb по event_guid = uuid5(eventGuid набора, метка). Последние 15 с прогона не считаются потерянными."""
 import json, os, subprocess, sys, uuid
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import standenv as env
 from collections import Counter
 OUT = sys.argv[1]
-fx = json.load(open("/mnt/hgfs/VmWareShared/soul2home/IM/Specification/Workflow_machine/fixtures/demo.json"))
+fx = json.load(open(env.FIXTURE))
 evs = sorted({i["eventGuid"] for i in fx["incidents"]})
-C = subprocess.run("docker ps --format '{{.Names}}' | grep ^ac_db", shell=True, capture_output=True, text=True).stdout.strip()
 emits = [json.loads(l) for l in open(os.path.join(OUT, "emit.jsonl"))]
 ids = json.load(open(os.path.join(OUT, "ids.json")))
 recv = [json.loads(l) for l in open(os.path.join(OUT, "stream.jsonl"))]
@@ -17,7 +18,7 @@ inc2t = {}
 for e in emits:
     g = {str(uuid.uuid5(uuid.UUID(x), e["label"])) for x in evs}
     q = "select guid from incidents where event_guid in (%s)" % ",".join("'%s'" % x for x in g)
-    rows = subprocess.run(["docker", "exec", C, "psql", "-U", "im", "imdb", "-Atc", q], capture_output=True, text=True).stdout.split()
+    rows = subprocess.run(env.psql() + ["-Atc", q], capture_output=True, text=True).stdout.split()
     for r in rows:
         inc2t[r] = e["t0"]
 got = Counter((r["who"], r["inc"]) for r in recv)

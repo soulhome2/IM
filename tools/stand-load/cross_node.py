@@ -3,13 +3,15 @@
 
   python3 -I cross_node.py <портA> <портB> <каталог итога> [только=П1a,П2,…]
 
-A и B — два процесса сервера МИ на одной базе, оба напрямую (без nginx), токены из облака (https://axxonnet.test).
-Сравнение — с SQL в базе imdb стенда (docker exec ac_db). Итог: <каталог>/cross.json (по шагам) и таблица в stdout.
+A и B — два процесса сервера МИ на одной базе, оба напрямую (без nginx), токены из облака (https://<IM_LOAD_HOST>).
+Сравнение — с SQL в базе imdb стенда (standenv.psql: docker exec или IM_LOAD_DB_DSN). Итог: <каталог>/cross.json (по шагам) и таблица в stdout.
 Пишет в imdb (мягкое удаление инцидентов, правка правил доступа и членства группы, версия настроек, а в конце сброс МИ):
 перед запуском — копия базы, после запуска — откат из неё. Шаги: П1a (SQL руками), П2 (правило доступа), П3 (состав группы),
 П4 (публикация настроек поста), П5 (лидер такта, метка), П8 (seen_ms, адресаты передачи), П1b (сброс МИ, в самом конце).
 """
 import http.client, json, os, ssl, subprocess, sys, time, urllib.parse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import standenv as env
 
 PA, PB, OUT = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 ONLY = None
@@ -17,23 +19,20 @@ for a in sys.argv[4:]:
     if a.startswith("только="):
         ONLY = set(a.split("=", 1)[1].split(","))
 os.makedirs(OUT, exist_ok=True)
-CA = os.path.expanduser("~/Work/axxoncloudgo/tools/util/rootCA.axxonnet.test.pem")
-CTX = ssl.create_default_context(cafile=CA)
-CTX.verify_flags &= ~ssl.VERIFY_X509_STRICT
-API = "/api/v1/im-backend"
-DBC = subprocess.run("docker ps --format '{{.Names}}' | grep '^ac_db'", shell=True, capture_output=True, text=True).stdout.split()[0]
+CTX = env.ssl_context()
+API = env.API_BASE
 RESULTS = []
 
 
 def sql(q):
-    r = subprocess.run(["docker", "exec", DBC, "psql", "-U", "postgres", "imdb", "-Atc", q], capture_output=True, text=True)
+    r = subprocess.run(env.psql("postgres") + ["-Atc", q], capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError("sql: " + r.stderr.strip())
     return r.stdout.strip()
 
 
 def cloud_login(email, password):
-    c = http.client.HTTPSConnection("axxonnet.test", context=CTX, timeout=30)
+    c = http.client.HTTPSConnection(env.HOST, context=CTX, timeout=30)
     c.request("POST", "/api/v3/ac-backend/users/login", json.dumps({"email": email, "password": password}), {"Content-Type": "application/json"})
     r = c.getresponse(); raw = r.read(); c.close()
     if r.status != 200:
@@ -42,7 +41,7 @@ def cloud_login(email, password):
 
 
 def test_pass():
-    return open(os.path.expanduser("~/Work/stand/test-operator.pass")).read().rstrip("\n")
+    return env.admin_pass()
 
 
 class Node:
@@ -118,7 +117,7 @@ def converge(tok, target, nodes, timeout):
     return res, last
 
 
-ADMIN = cloud_login("test@axxonnet.test", test_pass())
+ADMIN = cloud_login(env.ADMIN_EMAIL, test_pass())
 
 # ---------------------------------------------------------------- П1a: SQL руками
 if want("П1a"):
@@ -229,7 +228,7 @@ if want("П3"):
 # ---------------------------------------------------------------- П4: публикация настроек поста
 if want("П4"):
     try:
-        OPT = cloud_login("load-op-06@axxonnet.test", "111111")
+        OPT = cloud_login(env.op_email(6), env.op_pass())
         def limit(n):
             c, js, _, _ = n.call("GET", "/operator/session", OPT)
             return (js or {}).get("limits", {}).get("maxOnHold") if c == 200 else "код %s" % c
@@ -262,7 +261,7 @@ if want("П4"):
 # ---------------------------------------------------------------- П8: seen_ms и адресаты передачи
 if want("П8"):
     try:
-        op = cloud_login("load-op-05@axxonnet.test", "111111")
+        op = cloud_login(env.op_email(5), env.op_pass())
         code, _, _, _ = A.call("PUT", "/operator/session/agent-state", op, {"agentState": "ready"})
         code2, _, _, _ = A.call("POST", "/operator/session/heartbeat", op, {})
         time.sleep(1)

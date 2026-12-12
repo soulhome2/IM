@@ -11,10 +11,11 @@
     closed — closed_by и closed_at есть; каждый закрытый оператором — закрыт в базе им же.
 """
 import json, os, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import standenv as env
 from collections import Counter
 
 OUT = sys.argv[1]
-STAND = os.path.expanduser("~/Work/stand")
 fails = 0
 
 
@@ -26,9 +27,8 @@ def check(what, ok):
 
 
 def sql(q):
-    c = subprocess.run(["docker", "ps", "-qf", "name=ac_db"], capture_output=True, text=True).stdout.split()[0]
     # запрос — через stdin: длинный список guid не помещается в аргументы (E2BIG, 2026-11-12)
-    r = subprocess.run(["docker", "exec", "-i", c, "psql", "-U", "im", "-d", "imdb", "-AtF", "|"], input=q + ";",
+    r = subprocess.run(env.psql(stdin=True) + ["-AtF", "|"], input=q + ";",
                        capture_output=True, text=True)
     return [l.split("|") for l in r.stdout.strip().splitlines() if l]
 
@@ -65,7 +65,7 @@ check(f"  гонок claim с ровно одним победителем: {sum
 # ровно одна запись create на инцидент, номер тревоги — первый номер, событие обработано, нет дублей событие+сценарий.
 # (check-demo-intake.sh тут не годится: он ждёт инциденты нетронутыми — state new, версия 1.)
 import uuid
-fx = json.load(open("/mnt/hgfs/VmWareShared/soul2home/IM/Specification/Workflow_machine/fixtures/demo.json"))
+fx = json.load(open(env.FIXTURE))
 evs = sorted({inc["eventGuid"] for inc in fx["incidents"]})
 TWO = {"1834", "1847", "1851"}
 labels = [l.strip() for l in open(os.path.join(OUT, "labels.txt")) if l.strip()]

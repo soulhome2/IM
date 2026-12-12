@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 """План 99, этап 2, П6: повтор того же idempotencyKey на другом узле — тот же ответ, действие одно.
   python3 -I p6_idem.py <порты через запятую, прямо на узлы> <каталог итога>
-test@ (облако). Новые инциденты берутся из очереди после пачки событий (replay_dev.py на :5000). Части:
+test@ (облако). Новые инциденты берутся из очереди после пачки событий (replay_dev.py на :IM_LOAD_PORT). Части:
   а) «взять» с ключом на узле X, тот же запрос на Y и Z: код и тело (кроме ничего) побайтно как у первого; строк журнала «claim» у инцидента одна;
   б) то же одновременно на двух узлах (барьер): оба ответа 200 и совпадают; строка журнала одна;
   в) одновременно на всех узлах; г) другой ключ на том же инциденте после первого — отказ по состоянию, строка журнала всё ещё одна."""
 import http.client, json, os, random, ssl, subprocess, sys, threading, time, uuid
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import standenv as env
 PORTS = [int(x) for x in sys.argv[1].split(",")]; OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
-CA = os.path.expanduser("~/Work/axxoncloudgo/tools/util/rootCA.axxonnet.test.pem")
-CTX = ssl.create_default_context(cafile=CA); CTX.verify_flags &= ~ssl.VERIFY_X509_STRICT
-API = "/api/v1/im-backend/operator"
-DBC = subprocess.run("docker ps --format '{{.Names}}' | grep '^ac_db'", shell=True, capture_output=True, text=True).stdout.split()[0]
+CTX = env.ssl_context()
+API = env.API_BASE + "/operator"
 def sql(q):
-    r = subprocess.run(["docker", "exec", DBC, "psql", "-U", "postgres", "imdb", "-Atc", q], capture_output=True, text=True)
+    r = subprocess.run(env.psql("postgres") + ["-Atc", q], capture_output=True, text=True)
     if r.returncode: raise RuntimeError(r.stderr)
     return r.stdout.strip()
-pw = open(os.path.expanduser("~/Work/stand/test-operator.pass")).read().rstrip("\n")
-c = http.client.HTTPSConnection("axxonnet.test", context=CTX, timeout=30)
-c.request("POST", "/api/v3/ac-backend/users/login", json.dumps({"email": "test@axxonnet.test", "password": pw}), {"Content-Type": "application/json"})
+pw = env.admin_pass()
+c = http.client.HTTPSConnection(env.HOST, context=CTX, timeout=30)
+c.request("POST", "/api/v3/ac-backend/users/login", json.dumps({"email": env.ADMIN_EMAIL, "password": pw}), {"Content-Type": "application/json"})
 TOK = json.loads(c.getresponse().read())["accessToken"]; c.close()
 def call(port, m, p, body=None):
     cn = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
@@ -33,7 +33,7 @@ def news(n):
                 if x.get("state") == "new" and x["guid"] not in seen:
                     seen.add(x["guid"]); got.append(x["guid"])
         if len(got) >= n: break
-        subprocess.run(["python3", "-I", os.path.expanduser("~/Work/stand/load/replay_dev.py"), "p6" + uuid.uuid4().hex[:8]], capture_output=True)
+        subprocess.run(["python3", "-I", os.path.join(env.HERE, "replay_dev.py"), "p6" + uuid.uuid4().hex[:8]], capture_output=True)
     assert len(got) >= n, "новых инцидентов %d из %d" % (len(got), n)
     return got[:n]
 def body_for(guid):

@@ -3,13 +3,15 @@
 События — демонабор (27 шт.), повторённый ceil(N/27) раз; пачка k имеет метку <метка>-<k>, guid = uuid5(eventGuid, метка),
 как у replay_dev.py, поэтому verify_ops.py и stream_stats.py работают по labels.txt/emit.jsonl.
 Событие i подаётся в момент start + i*секунд/N; процесс p шлёт события i % P == p, у каждого своё соединение
-(общее HTTPS-соединение потоков давало SIGSEGV, 2026-11-11). Вход — X-Dev-Agent на 127.0.0.1:5000.
+(общее HTTPS-соединение потоков давало SIGSEGV, 2026-11-11). Вход — X-Dev-Agent на 127.0.0.1:<IM_LOAD_PORT>.
 Журнал: <каталог>/burst-<метка>.jsonl — {i, guid, label, t (подача), ms, code}. Итог — строка JSON в stdout."""
 import http.client, json, math, multiprocessing as mp, os, sys, time, uuid
-FX = "/mnt/hgfs/VmWareShared/soul2home/IM/Specification/Workflow_machine/fixtures/demo.json"
-AGENT = "01a18217-5af1-7948-a879-21acffd5fe93"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import standenv as env
+FX = env.FIXTURE
+AGENT = env.AGENT
 N, SEC, P, TAG = int(sys.argv[1]), float(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
-OUT = sys.argv[5] if len(sys.argv) > 5 else os.path.expanduser("~/Work/stand/load/out/" + TAG)
+OUT = sys.argv[5] if len(sys.argv) > 5 else os.path.join(env.OUT_DIR, TAG)
 os.makedirs(OUT, exist_ok=True)
 fx = json.load(open(FX))
 names = {d["id"]: d["name"] for d in fx["devices"]}
@@ -25,7 +27,7 @@ EV = [(labels[k], str(uuid.uuid5(uuid.UUID(g), labels[k])), inc) for k in range(
 
 
 def worker(p, start, q):
-    c = http.client.HTTPConnection("127.0.0.1", 5000, timeout=60)
+    c = http.client.HTTPConnection("127.0.0.1", env.PORT, timeout=60)
     recs = []
     for i in range(p, len(EV), P):
         lb, guid, inc = EV[i]
@@ -47,7 +49,7 @@ def worker(p, start, q):
             code = -1
             try: c.close()
             except Exception: pass
-            c = http.client.HTTPConnection("127.0.0.1", 5000, timeout=60)
+            c = http.client.HTTPConnection("127.0.0.1", env.PORT, timeout=60)
         recs.append({"i": i, "guid": guid, "label": lb, "t": round(t0, 4), "ms": round((time.time() - t0) * 1000, 1), "code": code,
                      "late": round(t0 - at, 3)})
     q.put(recs)

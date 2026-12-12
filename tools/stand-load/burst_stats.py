@@ -6,14 +6,15 @@
 p95 очереди за скользящие 60 с ≤ max(1,5 × до, до + 100 мс), и задержка потока фона ≤ max(1,5 × до, до + 500 мс);
 планировщик — максимум просроченных реакций после лавины и через сколько секунд их снова 0 (samples.jsonl)."""
 import glob, json, os, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import standenv as env
 from collections import Counter, defaultdict
 OUT = sys.argv[1]
-C = subprocess.run("docker ps --format '{{.Names}}' | grep ^ac_db", shell=True, capture_output=True, text=True).stdout.strip()
 pct = lambda a, p: round(a[min(len(a) - 1, int(len(a) * p))]) if a else None
 
 
 def sql(q):
-    return [l.split("|") for l in subprocess.run(["docker", "exec", C, "psql", "-U", "im", "imdb", "-AtF|", "-c", q],
+    return [l.split("|") for l in subprocess.run(env.psql() + ["-AtF|", "-c", q],
                                                   capture_output=True, text=True).stdout.split("\n") if l]
 
 
@@ -24,7 +25,7 @@ samples = [json.loads(l) for l in open(os.path.join(OUT, "samples.jsonl"))]
 q = sorted((r["t"], r["ms"]) for r in log if r["who"].startswith("op") and r["op"].startswith("queue:"))
 # все события прогона: фон (emit.jsonl без burst) — время подачи пачки; лавина — время каждого события
 import uuid
-fx = json.load(open("/mnt/hgfs/VmWareShared/soul2home/IM/Specification/Workflow_machine/fixtures/demo.json"))
+fx = json.load(open(env.FIXTURE))
 base = sorted({i["eventGuid"] for i in fx["incidents"] if i.get("eventGuid")})
 ev_t, ev_src = {}, {}
 for e in (json.loads(l) for l in open(os.path.join(OUT, "emit.jsonl"))):
