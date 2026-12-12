@@ -277,8 +277,7 @@ textarea,
 .badge.mine { color: var(--one-info-text); }
 .badge.linked { color: var(--text); }
 [data-theme="dark"] .tree-ev { color: var(--one-warning-text); }
-/* Есть инцидент самого срочного приоритета (§2.5) — сигнал тревоги: красная плашка с числом, в обеих темах.
-   Красный текст на тёмной панели — 4,28:1, а текстовый красный кита бледный и теряет сигнал */
-.tree-ev.crit { min-width: 18px; padding: 0 6px; border-radius: 50px; background: var(--crit); color: var(--one-accent-on); font-weight: 600; line-height: 18px; text-align: center; }
-[data-theme="dark"] .tree-ev.crit { color: var(--bg); }
+/* Есть инцидент самого срочного приоритета (§2.5) — сигнал тревоги: приглушённая красная плашка с числом,
+   как счётчик «Очередь» (.screen-tab-count) — бледный красный фон, красное число; в обеих темах */
+.tree-ev.crit { min-width: 18px; padding: 0 6px; border-radius: 50px; background: var(--one-danger-bg); color: var(--crit-text); font-weight: 600; line-height: 18px; text-align: center; }
 [data-theme="dark"] .nav-count { color: var(--bg); }
