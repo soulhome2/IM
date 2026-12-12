@@ -144,6 +144,7 @@ window.IM_DICT_HTML = {
     "Ширина видеомонитора и карты": "Video monitor and map width",
     "Ширина панели групп": "Groups panel width",
     "Axxon Incident Manager — рабочее место оператора": "Axxon Incident Manager — operator workstation",
+    "Рабочее место оператора": "Operator workstation",
     "ITV · техподдержка": "ITV · technical support",
     "Подтвердить сработку по ближайшим камерам в течение <b>60 секунд</b>.": "Confirm the trigger on the nearest cameras within <b>60 seconds</b>.",
     "Сообщить старшему оператору, при открытом пламени или задымлении — вызвать пожарную охрану по <b>101</b>.": "Notify the senior operator; if there is open flame or smoke, call the fire service on <b>101</b>.",

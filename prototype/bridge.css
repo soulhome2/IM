@@ -252,19 +252,6 @@ textarea,
   color: var(--one-fg);
 }
 
-/* App mark = ONE sign via mask on the existing span (D-023). Size is this
-   header's geometry: 32px next to the two-line brand text, under the 36px icon buttons. */
-.brand-mark {
-  width: calc(32px * 34.6406 / 40);
-  height: 32px;
-  color: var(--one-fg-subtle);
-  background: currentColor;
-  clip-path: none;
-  border-radius: 0;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34.6406 40'%3E%3Cpath d='M34.6406 10V30L17.3203 40L0 30V10L17.3203 0L34.6406 10ZM3 11.7314V28.2676L17.3203 36.5361L31.6406 28.2676V11.7314L17.3203 3.46289L3 11.7314Z' fill='currentColor'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34.6406 40'%3E%3Cpath d='M34.6406 10V30L17.3203 40L0 30V10L17.3203 0L34.6406 10ZM3 11.7314V28.2676L17.3203 36.5361L31.6406 28.2676V11.7314L17.3203 3.46289L3 11.7314Z' fill='currentColor'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
 /* ---- Мелкий текст не ниже 4,5:1 (BUG-58, check_ui.py) ---------------------------------------
    Акцент как цвет текста — отдельный текстовый оттенок кита: заливочный --one-accent на тёмной
    панели даёт 3,44:1. Статусы — их текстовые оттенки (--one-*-text), а не значковые (--one-*-icon) */

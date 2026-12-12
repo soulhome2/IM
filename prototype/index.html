@@ -13,11 +13,12 @@
 <body>
   <div id="app" class="app">
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true"></span>
+      <!-- Название продукта не переводится ни на один язык: марка мелко сверху, продукт крупно; пояснение — в подсказке.
+           Знака нет: в облаке над шапкой уже стоит знак облака, второй многогранник под ним читается как повтор -->
+      <div class="brand" title="Рабочее место оператора">
         <div class="brand-text">
-          <strong>Axxon Incident Manager</strong>
-          <span>AxxonSoft / ITV</span>
+          <span class="brand-maker">Axxon</span>
+          <strong>Incident Manager</strong>
         </div>
       </div>
 
@@ -30,7 +31,7 @@
       </nav>
 
       <div class="topbar-cluster">
-        <button type="button" class="icon-btn" id="toggleMedia" aria-pressed="true">
+        <button type="button" class="icon-btn" id="toggleMedia" data-toggle-media aria-pressed="true">
           <span class="material-symbols-outlined">right_panel_close</span>
         </button>
         <!-- Строка состояния поста (§22.4): самое серьёзное из того, что длится, и «и ещё N»; пункты — из машины (display.postStatus),
