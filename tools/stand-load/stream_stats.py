@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Поток событий после прогона load_ops.py: задержка от подачи пачки эмулятором до incident.created у каждого оператора,
 потерянные и повторные. Запуск: python3 -I stream_stats.py <каталог прогона>. Итог — stream.json рядом и строка в stdout.
+Код выхода: 0 — потерь и повторов нет, 1 — есть, 2 — доставок нет. Последняя строка — «ИТОГ stream_stats: …».
 Инциденты пачки — из imdb по event_guid = uuid5(eventGuid набора, метка). Последние 15 с прогона не считаются потерянными."""
 import json, os, subprocess, sys, uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,3 +43,8 @@ s = {"batches": len(emits), "incidents": len(inc2t), "operators": len(ids), "del
      "reconnects": sum(1 for r in log if r["op"] == "stream:reconnect")}
 json.dump(s, open(os.path.join(OUT, "stream.json"), "w"), ensure_ascii=False, indent=1)
 print(json.dumps(s, ensure_ascii=False))
+if not lat:
+    print("ИТОГ stream_stats: не проверено (ни одной доставки)"); sys.exit(2)
+_ok = not (lost or dups)
+print("ИТОГ stream_stats: " + ("прошло (потерь 0, повторов 0)" if _ok else "не прошло (потерь %d, повторов %d)" % (len(lost), dups)))
+sys.exit(0 if _ok else 1)

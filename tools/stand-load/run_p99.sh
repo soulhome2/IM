@@ -6,7 +6,7 @@
 #   SRVPAT=im-p99-ff6b5f1 STEPMIN=12 run_p99.sh <метка>
 set -u
 . "$(dirname "$(readlink -f "$0")")/standenv.sh"
-TAG=$1; L=$IM_LOAD_SCRIPTS; S=$L/plan90G; STEPMIN=${STEPMIN:-12}; BURSTMIN=${BURSTMIN:-10}
+TAG=$1; L=$IM_LOAD_SCRIPTS; STEPMIN=${STEPMIN:-12}; BURSTMIN=${BURSTMIN:-10}
 O=$IM_LOAD_OUT_DIR/$TAG; mkdir -p $O
 q(){ im_psql postgres imdb -Atc "$1"; }
 cpu(){ local s=0; for p in "$@"; do [ -r /proc/$p/stat ] && s=$((s + $(awk '{print $14+$15}' /proc/$p/stat))); done; echo $s; }
@@ -15,7 +15,7 @@ SPS=$(pgrep -f "^$IM_LOAD_STAND_DIR/bin/${SRVPAT:?SRVPAT}" | tr '\n' ' ')
 OPBASE=0 NOEMIT=0 RELOAD=stream nohup python3 -I load_ops.py 100 5 $STEPMIN $TAG-p0 > $O/p0.out 2>&1 &
 OPP=$!
 ( end=$(( $(date +%s) + STEPMIN*60 )); while [ $(date +%s) -lt $end ]; do
-    python3 -I - "$S" >> $O/now.jsonl 2>/dev/null <<'PY'
+    python3 -I - "$L" >> $O/now.jsonl 2>/dev/null <<'PY'
 import sys, json, time; sys.path.insert(0, sys.argv[1]); import stats_probe as p
 a = p.get("/operator/supervisor/now", timeout=60)
 print(json.dumps({"t": time.time(), "ms": a["ms"], "code": a["code"], "bytes": a["bytes"]}))

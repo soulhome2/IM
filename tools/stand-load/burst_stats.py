@@ -4,7 +4,8 @@
 поток SSE — задержка от подачи события до incident.created у оператора (p50/p95/p99/max), потери (оператор не получил
 инцидент, который получил хоть один другой), повторы; время восстановления — первые 60 с после конца лавины, когда
 p95 очереди за скользящие 60 с ≤ max(1,5 × до, до + 100 мс), и задержка потока фона ≤ max(1,5 × до, до + 500 мс);
-планировщик — максимум просроченных реакций после лавины и через сколько секунд их снова 0 (samples.jsonl)."""
+планировщик — максимум просроченных реакций после лавины и через сколько секунд их снова 0 (samples.jsonl).
+Код выхода: 0 — потерь и повторов нет, 1 — есть, 2 — лавин не найдено. Последняя строка — «ИТОГ burst_stats: …»."""
 import glob, json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import standenv as env
@@ -104,3 +105,8 @@ for tag, rs in bursts.items():
 json.dump(res, open(os.path.join(OUT, "bursts.json"), "w"), ensure_ascii=False, indent=1)
 for r in res:
     print(json.dumps({k: v for k, v in r.items() if k not in ("t0", "t1", "plan_eps")}, ensure_ascii=False))
+if not res:
+    print("ИТОГ burst_stats: не проверено (нет файлов лавин)"); sys.exit(2)
+_lost = sum(r["lost"] for r in res); _dups = sum(r["dups"] for r in res)
+print("ИТОГ burst_stats: " + ("прошло (лавин %d, потерь 0, повторов 0)" % len(res) if not (_lost or _dups) else "не прошло (потерь %d, повторов %d)" % (_lost, _dups)))
+sys.exit(1 if (_lost or _dups) else 0)

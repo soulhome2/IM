@@ -8,6 +8,7 @@ A и B — два процесса сервера МИ на одной базе,
 Пишет в imdb (мягкое удаление инцидентов, правка правил доступа и членства группы, версия настроек, а в конце сброс МИ):
 перед запуском — копия базы, после запуска — откат из неё. Шаги: П1a (SQL руками), П2 (правило доступа), П3 (состав группы),
 П4 (публикация настроек поста), П5 (лидер такта, метка), П8 (seen_ms, адресаты передачи), П1b (сброс МИ, в самом конце).
+Код выхода: 0 — все шаги OK, 1 — есть FAIL, 2 — ни одного шага. Последняя строка — «ИТОГ cross_node: …».
 """
 import http.client, json, os, ssl, subprocess, sys, time, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -330,4 +331,9 @@ if want("П1b"):
         record("П1b сброс МИ", False, "ошибка: %r" % e)
 
 json.dump(RESULTS, open(os.path.join(OUT, "cross.json"), "w"), ensure_ascii=False, indent=1)
-print("итог: %d шагов, FAIL %d" % (len(RESULTS), sum(1 for r in RESULTS if not r["ok"])))
+_fails = sum(1 for r in RESULTS if not r["ok"])
+print("итог: %d шагов, FAIL %d" % (len(RESULTS), _fails))
+if not RESULTS:
+    print("ИТОГ cross_node: не проверено (ни одного шага)"); sys.exit(2)
+print("ИТОГ cross_node: " + ("прошло (FAIL 0)" if not _fails else "не прошло (FAIL %d)" % _fails))
+sys.exit(1 if _fails else 0)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Проверка load-op-NN: вход, agent-state ready, права сессии, сколько инцидентов видно в очереди. python3 -I opcheck.py [с] [по]"""
+"""Проверка load-op-NN: вход, agent-state ready, права сессии, сколько инцидентов видно в очереди. python3 -I opcheck.py [с] [по]
+Код выхода: 0 — все операторы в порядке, 1 — есть плохие. Последняя строка — «ИТОГ opcheck: …»."""
 import json, os, ssl, sys, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import standenv as env
@@ -26,4 +27,7 @@ for i in range(a,b+1):
     ok=c1==200 and st=="ready" and c3==200
     bad+= not ok
     print(em,"ready" if st=="ready" else ("agent-state %s/%s"%(c1,st)),"perms",len((s or {}).get("permissions",[])) if c2==200 else c2,"очередь",c3,"total",tot, "" if ok else "ПЛОХО")
+n=b-a+1
 print("плохих:",bad)
+print("ИТОГ opcheck: "+("прошло (плохих 0 из %d)"%n if not bad else "не прошло (плохих %d из %d)"%(bad,n)))
+sys.exit(1 if bad else 0)

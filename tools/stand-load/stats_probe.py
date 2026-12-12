@@ -12,7 +12,7 @@
   stats_probe.py csv   <out.jsonl> <n> <span>     — stats.csv: время до первого байта, всего, размер.
 """
 import json, os, ssl, sys, time, urllib.request, urllib.error, urllib.parse, random, datetime
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # standenv.py — папкой выше (до задачи 2 плана 107)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import standenv as env
 from zoneinfo import ZoneInfo
 

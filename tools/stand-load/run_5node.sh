@@ -10,7 +10,7 @@ S=$IM_LOAD_STAND_DIR; L=$IM_LOAD_SCRIPTS; OD=$IM_LOAD_OUT_DIR; O=$OD/$TAG; mkdir
 PORTS=$(seq $IM_LOAD_FIRST_NODE_PORT $((IM_LOAD_FIRST_NODE_PORT+4)))
 cd $S
 systemctl --user stop im-stand-server im-stand-server-{0..9} 2>/dev/null; ./run-im-balancer.sh stop 2>/dev/null
-bash $L/plan90G/restore_dump.sh "${IM_LOAD_DUMP:-backup/imdb-before-p99-stage2-2026-11-22.dump}" 2>&1 | tail -1
+bash $L/restore_dump.sh "${IM_LOAD_DUMP:-backup/imdb-before-p99-stage2-2026-11-22.dump}" 2>&1 | tail -1
 for p in $PORTS; do : > im-server-$p.log; done
 ./run-im-cluster.sh $BIN 5 2>&1 | tail -1
 sleep 25

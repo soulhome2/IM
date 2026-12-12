@@ -3,7 +3,7 @@
 # drop/create, pg_restore, pg_stat_statements, analyze. Сервер останавливать снаружи.
 #   restore_dump.sh <файл.dump>
 set -euo pipefail
-. "$(dirname "$(readlink -f "$0")")/../standenv.sh"  # standenv.sh — папкой выше (до задачи 2 плана 107)
+. "$(dirname "$(readlink -f "$0")")/standenv.sh"
 DUMP=$1
 pkill -f '[b]in/agent-emulator run' || true
 for i in 1 2 3 4 5 6 7 8 9 10; do

@@ -4,7 +4,8 @@
 test@ (облако). Новые инциденты берутся из очереди после пачки событий (replay_dev.py на :IM_LOAD_PORT). Части:
   а) «взять» с ключом на узле X, тот же запрос на Y и Z: код и тело (кроме ничего) побайтно как у первого; строк журнала «claim» у инцидента одна;
   б) то же одновременно на двух узлах (барьер): оба ответа 200 и совпадают; строка журнала одна;
-  в) одновременно на всех узлах; г) другой ключ на том же инциденте после первого — отказ по состоянию, строка журнала всё ещё одна."""
+  в) одновременно на всех узлах; г) другой ключ на том же инциденте после первого — отказ по состоянию, строка журнала всё ещё одна.
+Код выхода: 0 — всё сошлось, 1 — есть падения. Последняя строка — «ИТОГ p6_idem: …»."""
 import http.client, json, os, random, ssl, subprocess, sys, threading, time, uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import standenv as env
@@ -77,4 +78,5 @@ for g in gs[:5]:
     check("г) %s" % g[:8], r[0] >= 400 and n == 1, "код %d, строк claim %d" % (r[0], n))
 json.dump({"res": res, "fails": fails}, open(OUT + "/p6.json", "w"), ensure_ascii=False, indent=1)
 print("П6: %s, расхождений %d" % ("ВСЁ СОШЛОСЬ" if not fails else "ЕСТЬ ПАДЕНИЯ", len(fails)))
+print("ИТОГ p6_idem: " + ("прошло (FAIL 0)" if not fails else "не прошло (FAIL %d)" % len(fails)))
 sys.exit(1 if fails else 0)
