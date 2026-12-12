@@ -437,7 +437,7 @@
     assert.status(w, 201, null, "создание");
     assert.eq([w.body.status, w.body.createdBy && w.body.createdBy.id], ["active", ME], "идёт, автор — я");
     const r = await mwFire(env);
-    assert.eq([r.status, r.body.created, r.body.alarmNumber, r.body.maintenance], [200, 0, null, { windowId: w.body.id, mode: "suppress" }], "подавлено");
+    assert.same([r.status, r.body.created, r.body.alarmNumber, r.body.maintenance], [200, 0, null, { windowId: w.body.id, mode: "suppress" }], "подавлено");
     const other = await mwFire(env, MW_OTHER);
     assert.ok(other.body.created >= 1 && other.body.maintenance === null, "другое устройство — как обычно");
   });
@@ -2388,7 +2388,7 @@
     const claim = rows.find((r) => r.transition === "claim");
     assert.eq(claim && [claim.kind, claim.personId, claim.actorKind, claim.toState, claim.incidentNumber], ["transition", ME, "person", "in_progress", inc.number], "взятие — переход оператора");
     const text = rows.find((r) => r.kind === "scenario_answer" && r.scenarioStep === step.id);
-    assert.eq(text && text.answer, { skipped: false, hasText: true, textLength: secret.length }, "текст — только признак и длина");
+    assert.same(text && text.answer, { skipped: false, hasText: true, textLength: secret.length }, "текст — только признак и длина");
     assert.ok(!JSON.stringify(rows).includes(secret), "самого текста в журнале нет");
     const radio = rows.find((r) => r.kind === "scenario_answer" && r.answer.option);
     assert.ok(radio && radio.answer.hasText === false, "у выбранного варианта — вариант, без текста");
@@ -2424,7 +2424,7 @@
     const when = "2026-10-19T14:30:00Z";
     assert.status(await env.answer(inc.guid, { stepId: "note", value: when }), 200, null, "ответ датой");
     const row = (await env.ok("GET", `${AUDIT}/actions?incident=${enc(inc.guid)}&kind=scenario_answer`)).items.find((r) => r.scenarioStep === "note");
-    assert.eq(row && row.answer, { skipped: false, hasText: true, textLength: when.length }, "дата — признак и длина, без варианта");
+    assert.same(row && row.answer, { skipped: false, hasText: true, textLength: when.length }, "дата — признак и длина, без варианта");
   });
 
   test("Аудит (§12.4): пропущенный шаг — answer.skipped = true; пустой текст — skipped = false", async () => {
@@ -2435,7 +2435,7 @@
     assert.status(await env.answer(inc.guid, { stepId: "note", skip: true }), 200, null, "пропустить шаг");
     const rows = (await env.ok("GET", `${AUDIT}/actions?incident=${enc(inc.guid)}&kind=scenario_answer`)).items;
     const row = rows.find((r) => r.scenarioStep === "note");
-    assert.eq(row && row.answer, { skipped: true, hasText: false, textLength: 0 }, "пропуск — skipped, без текста");
+    assert.same(row && row.answer, { skipped: true, hasText: false, textLength: 0 }, "пропуск — skipped, без текста");
     assert.ok(rows.filter((r) => r.scenarioStep !== "note").every((r) => r.answer.skipped === false), "ответы — skipped = false");
   });
 
@@ -5356,6 +5356,7 @@
         assert.eq(media.map, null, `${inc.number}: плана нет`);
         continue;
       }
+      assert.ok(media.map, `${inc.number}: план есть`);
       assert.eq([media.map.planGuid, media.map.planName, media.map.imageUrl], [plan.guid || plan.id, plan.name, plan.imageUrl], `${inc.number}: план`);
       const expected = ids
         .filter((id) => dev[id].position && dev[id].position.plan === plan.id)
