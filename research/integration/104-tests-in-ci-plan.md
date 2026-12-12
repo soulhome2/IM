@@ -57,7 +57,7 @@
 
 Список всех команд, что нужно на машине и сколько они идут, — [docs/tests.md](../../docs/tests.md#все-тесты-одним-списком). Коротко:
 - сервер: `make ci-all` (~11 мин), подробно — `tools/ci/README.md` сервера;
-- клиент: `make test-all IM_STAND_BIN=…` (~7 мин), `make e2e-nightly` — с Firefox.
+- клиент: `make test-all` (~6 мин; тестовую сборку сервера собирает сам из репозитория сервера рядом), `make e2e-nightly` — с Firefox.
 
 ## Если включать в Bamboo
 
