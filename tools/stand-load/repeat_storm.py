@@ -96,11 +96,14 @@ def keyed_claim(g, b):
     k = "storm-" + uuid.uuid4().hex; code, raw = call("POST", "/incidents/%s/transitions/claim" % g, dict(b, idempotencyKey=k)); CLAIMS.append((g, code)); return code == 200
 ts = [threading.Thread(target=worker, args=(g,)) for g in INC]; [t.start() for t in ts]; [t.join() for t in ts]
 # итог по журналу
+_c, _raw = call("GET", "/session")
+ME = (json.loads(_raw).get("operator") or {}).get("guid", "") if _c == 200 else ""
 res = {"stat": STAT, "per_incident": []}; bad = 0
 for g in INC:
     for tid in ("hold", "resume"):
         keys = [k for (gg, k, ok) in KEYS[tid] if gg == g]; okn = sum(1 for (gg, k, ok) in KEYS[tid] if gg == g and ok); unk = len(keys) - okn
-        rows = int(sql("select count(*) from incident_journal where incident_guid='%s' and transition='%s'" % (g, tid)))
+        # только строки test@: тот же инцидент могли отложить и операторы нагрузки — их строки не повторы ключей
+        rows = int(sql("select count(*) from incident_journal where incident_guid='%s' and transition='%s'%s" % (g, tid, ME and " and actor='%s'" % ME)))
         # строк не меньше успешных ключей и не больше успешных + ключей без успешного ответа (их запрос мог выполниться)
         good = okn <= rows <= okn + unk
         if not good: bad += 1

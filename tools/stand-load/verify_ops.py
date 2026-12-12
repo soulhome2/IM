@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Сверка после прогона load_ops.py (N операторов, расширение verify.py): что видели операторы (log.jsonl) против базы стенда (imdb).
 
-Запуск: python3 -I verify_ops.py <каталог прогона>. Строки "OK|FAIL <что>", код выхода 0 — всё прошло, 1 — есть FAIL; последняя строка — «ИТОГ verify_ops: …».
+Запуск: python3 -I verify_ops.py <каталог прогона> [--failover]. Строки "OK|FAIL <что>", код выхода 0 — всё прошло, 1 — есть FAIL; последняя строка — «ИТОГ verify_ops: …».
 Проверяет:
  1. Ни одного 5xx и сетевого сбоя у запросов операторов.
  2. Гонки: ни разу не было двух успехов на один и тот же переход одного инцидента.
@@ -9,6 +9,11 @@
  4. Каждый успешный переход оператора есть в журнале инцидента ровно столько раз, сколько он прошёл.
  5. Состояние и владелец согласованы: new — без владельца, in_progress/on_hold — с владельцем,
     closed — closed_by и closed_at есть; каждый закрытый оператором — закрыт в базе им же.
+--failover — прогон с падением узлов (release_check.py, план 107): запрос, оборванный падением (5xx, сбой сети), имеет неизвестный
+исход. Окно падения — от 2 с до до 60 с после каждого падения из <каталог>/events.log (lead_kill2.sh). Только в окне: 5xx и сбои
+не FAIL; у пачки, которую эмулятор не смог отдать целиком (код replay ≠ 0), не сверяется полнота (нет события, меньше инцидентов),
+дубли сверяются всё равно; строк журнала может быть больше успешных переходов не больше, чем было оборванных в окне переходов
+того же инцидента (меньше — FAIL всегда). Вне окна — как без флага; нет events.log — окна нет.
 """
 import json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -16,6 +21,18 @@ import standenv as env
 from collections import Counter
 
 OUT = sys.argv[1]
+FAILOVER = "--failover" in sys.argv[2:]
+WINDOW = (-2, 60)  # секунды до и после падения узла, когда исход запроса может быть неизвестен
+KILLS = []
+if FAILOVER and os.path.exists(os.path.join(OUT, "events.log")):
+    # строки lead_kill2.sh: «<epoch> лидер 1: … systemctl stop», «<epoch> лидер 2 по логам: … SIGKILL …»
+    KILLS = [float(l.split()[0]) for l in open(os.path.join(OUT, "events.log")) if " лидер " in l and l.split()[0][0].isdigit()]
+
+
+def in_window(t0, t1=None):
+    """Отрезок [t0, t1] задевает окно хоть одного падения."""
+    t1 = t0 if t1 is None else t1
+    return any(t1 >= k + WINDOW[0] and t0 <= k + WINDOW[1] for k in KILLS)
 fails = 0
 
 
@@ -42,8 +59,12 @@ outs = [r for r in recs if r["op"] == "outcome"]
 
 
 bad = [r for r in ops if (r["code"] >= 500 or r["code"] < 0) and not (r["op"] == "card:media" and r["code"] == 501)]
+if FAILOVER:
+    print(f"     падение узла: падений в events.log {len(KILLS)}, 5xx и сбоев в окне {sum(1 for r in bad if in_window(r['t'] - r['ms'] / 1000, r['t']))}"
+          f" (не FAIL), вне окна — FAIL")
+    bad = [r for r in bad if not in_window(r["t"] - r["ms"] / 1000, r["t"])]
 check(f"  (501 NOT_IMPLEMENTED у card:media — заглушка сервера, не считается: {sum(1 for r in ops if r['op'] == 'card:media' and r['code'] == 501)})", True)
-check(f"запросов операторов {len(ops)}, 5xx и сбоев сети: {len(bad)} {Counter(r['op'] for r in bad).most_common(5)}", not bad)
+check(f"запросов операторов {len(ops)}, 5xx и сбоев сети{' вне окна падения' if FAILOVER else ''}: {len(bad)} {Counter(r['op'] for r in bad).most_common(5)}", not bad)
 unexpected = Counter((r["op"], r["code"], r.get("err")) for r in ops if 400 <= r["code"] < 500 and r["code"] not in (409, 412, 422)
                      and not (r["op"] == "race:close" and r["code"] == 403 and r.get("err") == "GUARD_FAILED"))
 check(f"4xx кроме 409/412/422: {dict(unexpected)}", not unexpected)
@@ -69,6 +90,11 @@ fx = json.load(open(env.FIXTURE))
 evs = sorted({inc["eventGuid"] for inc in fx["incidents"]})
 TWO = {"1834", "1847", "1851"}
 labels = [l.strip() for l in open(os.path.join(OUT, "labels.txt")) if l.strip()]
+broken = set()
+if FAILOVER:
+    broken = {e["label"] for e in map(json.loads, open(os.path.join(OUT, "emit.jsonl")))
+              if e.get("rc") and in_window(e["t0"], e["t0"] + e["ms"] / 1000)}
+    print(f"     падение узла: пачек в окне падения, не отданных эмулятором целиком (полнота не сверяется, дубли — да): {len(broken)}")
 intake_bad = []
 # Сколько инцидентов даёт каждое событие, зависит от нынешних правил стенда (набор 1834/1847/1851 устарел):
 # ожидание — одинаковое число у одного события во всех пачках прогона (мода по пачкам), без дублей.
@@ -92,9 +118,12 @@ for lb in labels:
 mode = {b: c.most_common(1)[0][0] for b, c in per.items()}
 for lb, g, base, rows, e in detail:
     why = []
-    if e is None: why.append("нет события")
-    elif e[1] != "t": why.append("не обработано")
-    if len(rows) != mode[base]: why.append(f"инцидентов {len(rows)}, у этого события в других пачках {mode[base]}")
+    part = lb in broken  # пачка оборвана падением узла: событие могло не дойти — полнота не сверяется, дубли — да
+    if e is None:
+        if not part: why.append("нет события")
+    elif e[1] != "t" and not part: why.append("не обработано")
+    if len(rows) > mode[base] or (len(rows) < mode[base] and not part):
+        why.append(f"инцидентов {len(rows)}, у этого события в других пачках {mode[base]}")
     if any(c != 1 for _, _, c in rows): why.append("create не один")
     if len({sc for _, sc, _ in rows}) != len(rows): why.append("дубль сценария")
     if rows and e and e[0] != str(rows[0][0]): why.append(f"тревога {e[0]} ≠ номер {rows[0][0]}")
@@ -113,7 +142,10 @@ if incs:
              f"and template_key <> 'workflow.journal.sibling_closed' and at >= to_timestamp({T0}) and at <= to_timestamp({T1}) and actor in ({','.join("'%s'" % v for v in ids.values())}) and incident_guid in ({inlist}) group by 1,2")
     journal = {(g, t): int(n) for g, t, n in jr}
     mine = Counter((r["inc"], r["tid"]) for r in outs if r["code"] == 200)
-    diff = [(k, mine.get(k, 0), journal.get(k, 0)) for k in set(mine) | set(journal) if mine.get(k, 0) != journal.get(k, 0)]
+    # у записи outcome нет длительности: запрос мог идти до 60 с (тайм-аут load_ops) — окно берётся с этим запасом
+    unknown = Counter((r["inc"], r["tid"]) for r in outs if FAILOVER and (r["code"] >= 500 or r["code"] < 0) and in_window(r["t"] - 60, r["t"]))
+    diff = [(k, mine.get(k, 0), journal.get(k, 0)) for k in set(mine) | set(journal)
+            if not mine.get(k, 0) <= journal.get(k, 0) <= mine.get(k, 0) + unknown.get(k, 0)]
     check(f"успешных переходов {sum(mine.values())} по {len(incs)} инцидентам, расхождений с журналом: {len(diff)} {diff[:3]}",
           not diff)
 

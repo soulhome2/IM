@@ -5,7 +5,9 @@
 инцидент, который получил хоть один другой), повторы; время восстановления — первые 60 с после конца лавины, когда
 p95 очереди за скользящие 60 с ≤ max(1,5 × до, до + 100 мс), и задержка потока фона ≤ max(1,5 × до, до + 500 мс);
 планировщик — максимум просроченных реакций после лавины и через сколько секунд их снова 0 (samples.jsonl).
-Код выхода: 0 — потерь и повторов нет, 1 — есть, 2 — лавин не найдено. Последняя строка — «ИТОГ burst_stats: …»."""
+Приём: каждое событие лавины получило ответ 200, есть в базе (обработано, не удалено), инцидентов у него столько же, сколько у
+того же события набора в других пачках.
+Код выхода: 0 — потерь, повторов и ошибок приёма нет, 1 — есть, 2 — лавин не найдено. Последняя строка — «ИТОГ burst_stats: …»."""
 import glob, json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import standenv as env
@@ -44,6 +46,39 @@ keys = list(ev_t)
 for i in range(0, len(keys), 2000):
     for g, e in sql("select guid, event_guid from incidents where event_guid in (%s)" % ",".join("'%s'" % k for k in keys[i:i + 2000])):
         inc_ev[g] = e
+# Приём событий лавины (как проверка 3 verify_ops): каждое событие есть в базе, обработано и не удалено; ответ на подачу — 200;
+# инцидентов у события столько же, сколько у того же события набора в других пачках (мода), — без потерь и дублей.
+# Без этого событие, потерянное сервером целиком (инцидента не увидел ни один оператор), не ловится ничем.
+base_of = {}
+for tag, rs in bursts.items():
+    for lb in {r["label"] for r in rs}:
+        for g in base:
+            base_of[str(uuid.uuid5(uuid.UUID(g), lb))] = g
+bguids = [r["guid"] for rs in bursts.values() for r in rs]
+ev_ok, inc_n = {}, Counter()
+for i in range(0, len(bguids), 2000):
+    part = ",".join("'%s'" % k for k in bguids[i:i + 2000])
+    for g, pr, alive in sql("select guid, processed, deleted_at is null from events where guid in (%s)" % part):
+        ev_ok[g] = (pr, alive)
+    for e, n in sql("select event_guid, count(*) from incidents where deleted_at is null and event_guid in (%s) group by 1" % part):
+        inc_n[e] = int(n)
+per_base = defaultdict(Counter)
+for g in bguids:
+    per_base[base_of.get(g)][inc_n.get(g, 0)] += 1
+mode = {b: c.most_common(1)[0][0] for b, c in per_base.items()}
+def intake_errors(rs):
+    bad = []
+    for r in rs:
+        g = r["guid"]; why = []
+        if r["code"] != 200: why.append("ответ %s" % r["code"])
+        e = ev_ok.get(g)
+        if e is None: why.append("нет события")
+        elif e[1] != "t": why.append("событие удалено")
+        elif e[0] != "t": why.append("не обработано")
+        if inc_n.get(g, 0) != mode.get(base_of.get(g)):
+            why.append("инцидентов %d, у этого события в других пачках %s" % (inc_n.get(g, 0), mode.get(base_of.get(g))))
+        if why: bad.append((r["label"], g[-4:], why))
+    return bad
 lat = defaultdict(list); got = Counter()
 for r in recv:
     e = inc_ev.get(r["inc"])
@@ -94,6 +129,7 @@ for tag, rs in bursts.items():
     rss = max((s.get("rss_kb", 0) for s in sm), default=0) // 1024
     act = max((s.get("active", 0) for s in sm), default=None)
     lw = max((s.get("lockwait", 0) for s in sm), default=None)
+    ib = intake_errors(rs)
     res.append({"burst": tag, "events": len(rs), "plan_eps": None, "real_s": round(t1 - t0, 1), "eps": round(len(rs) / (t1 - t0), 1),
                 "codes": dict(codes), "post_ms": [pct(ms, .5), pct(ms, .95), pct(ms, .99), ms[-1]],
                 "incidents": len(incs), "visible": len(vis), "deliveries": len(L), "lost": lost, "dups": dups,
@@ -101,12 +137,17 @@ for tag, rs in bursts.items():
                 "queue_p95_before": b_q, "queue_p95_during": d_q, "bg_lat_p95_before": b_l,
                 "recover_queue_s": rec_q, "recover_stream_s": rec_l,
                 "overdue_max": od_max, "srv_cpu_max": srv_cpu, "srv_rss_max_mb": rss, "db_active_max": act, "lockwait_max": lw,
-                "t0": t0, "t1": t1})
+                "intake_bad": len(ib), "intake_examples": ib[:3], "t0": t0, "t1": t1})
 json.dump(res, open(os.path.join(OUT, "bursts.json"), "w"), ensure_ascii=False, indent=1)
 for r in res:
     print(json.dumps({k: v for k, v in r.items() if k not in ("t0", "t1", "plan_eps")}, ensure_ascii=False))
 if not res:
     print("ИТОГ burst_stats: не проверено (нет файлов лавин)"); sys.exit(2)
-_lost = sum(r["lost"] for r in res); _dups = sum(r["dups"] for r in res)
-print("ИТОГ burst_stats: " + ("прошло (лавин %d, потерь 0, повторов 0)" % len(res) if not (_lost or _dups) else "не прошло (потерь %d, повторов %d)" % (_lost, _dups)))
-sys.exit(1 if (_lost or _dups) else 0)
+_lost = sum(r["lost"] for r in res); _dups = sum(r["dups"] for r in res); _ib = sum(r["intake_bad"] for r in res)
+for r in res:
+    if r["intake_bad"]:
+        print("FAIL приём событий лавины %s: ошибок %d %s" % (r["burst"], r["intake_bad"], r["intake_examples"]))
+_bad = _lost or _dups or _ib
+print("ИТОГ burst_stats: " + ("прошло (лавин %d, потерь 0, повторов 0, ошибок приёма 0)" % len(res) if not _bad
+                              else "не прошло (потерь %d, повторов %d, ошибок приёма %d)" % (_lost, _dups, _ib)))
+sys.exit(1 if _bad else 0)
