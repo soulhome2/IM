@@ -2246,7 +2246,8 @@
           if (!can("incident:schema:admin")) return noAudit();
           // Место в прототипе не кончается: уровень всегда ok
           const bytes = JSON.stringify(auditActions).length + JSON.stringify(settingsAudit).length;
-          const day = auditActions.filter((r) => Date.parse(r.at) > now() - DAY_MS).length;
+          // Записи обоих журналов за последние 24 часа (§14.11)
+          const day = auditActions.concat(settingsAudit).filter((r) => Date.parse(r.at) > now() - DAY_MS).length;
           return { status: 200, body: { bytes, rowsPerDay: day, level: "ok" } };
         },
       ],

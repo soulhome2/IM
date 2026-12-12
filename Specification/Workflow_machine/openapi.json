@@ -12416,7 +12416,8 @@
           },
           "rowsPerDay": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "description": "§14.11. Записи обоих журналов аудита — действий и настроек — за последние 24 часа по часам сервера"
           },
           "capacityBytes": {
             "type": "integer",
