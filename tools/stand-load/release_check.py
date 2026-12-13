@@ -146,8 +146,7 @@ CHECKS = []
 def ports(n):
     if n == 1:
         return [env.PORT]
-    base = env.FIRST_NODE_PORT if os.environ.get("CLUSTER_LB", "1") == "1" else env.PORT
-    return list(range(base, base + n))
+    return list(range(env.FIRST_NODE_PORT, env.FIRST_NODE_PORT + n))  # CLUSTER_LB=0 отклоняется в подготовке
 
 
 def port_open(p):
@@ -383,7 +382,8 @@ def load_phase(name, d, minutes, prof, burst=None, failover=None):
         secs = int(minutes * 60)
         side.append(start(["bash", os.path.join(HERE, "lead_watch.sh"), os.path.join(full, "lead.jsonl"), str(secs + 30)],
                           os.path.join(full, "lead_watch.out")))
-        side.append(start(["bash", os.path.join(HERE, "lead_kill2.sh"), full, str(failover["first_kill_s"]), str(failover["second_kill_s"])],
+        side.append(start(["bash", os.path.join(HERE, "lead_kill2.sh"), full, str(failover["first_kill_s"]), str(failover["second_kill_s"]),
+                           str(env.FIRST_NODE_PORT)],
                           os.path.join(full, "lead_kill.out")))
     storm = None
     last = -1
@@ -500,6 +500,11 @@ def main():
                 raise Prep("нет файла эталона --baseline %s" % a.baseline)
             if res["corrupt"] and res["corrupt"] not in CORRUPT_KINDS:
                 raise Prep("IM_LOAD_CORRUPT=%s: знаю только %s" % (res["corrupt"], ", ".join(CORRUPT_KINDS)))
+            if n > 1 and os.environ.get("CLUSTER_LB", "1") != "1":
+                # lead_kill2.sh ищет лидера по логам im-server-<порт>.log с IM_LOAD_FIRST_NODE_PORT, а при CLUSTER_LB=0
+                # первый процесс — на IM_LOAD_PORT и пишет im-server.log: поддержан только режим с балансировщиком
+                raise Prep("CLUSTER_LB=0 не поддерживается: кластер — только с балансировщиком на IM_LOAD_PORT, процессы с "
+                           "IM_LOAD_FIRST_NODE_PORT (уберите CLUSTER_LB или задайте 1)")
             if fo and n < 3:
                 raise Prep("падение лидера двух узлов требует не меньше 3 процессов, задано %d" % n)
             if not os.access(BIN, os.X_OK):
@@ -509,6 +514,10 @@ def main():
             if free < MIN_FREE_GB:
                 raise Prep("на диске свободно %.1f ГБ, нужно не меньше %d" % (free, MIN_FREE_GB))
             env.psql()  # контейнер базы или строка подключения есть
+            rc_, o_ = run(["bash", os.path.join(HERE, "restore_dump.sh"), "--check", env.DUMP], os.path.join(out, "dump-check.log"),
+                          timeout=600)
+            if rc_ != 0:
+                raise Prep("дамп IM_LOAD_DUMP не читается, база не тронута: %s" % tail(o_, 1))
             status("откат базы перед прогоном")
             touched = True
             stop_server()

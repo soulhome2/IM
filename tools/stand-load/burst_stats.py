@@ -7,7 +7,7 @@ p95 очереди за скользящие 60 с ≤ max(1,5 × до, до + 1
 планировщик — максимум просроченных реакций после лавины и через сколько секунд их снова 0 (samples.jsonl).
 Приём: каждое событие лавины получило ответ 200, есть в базе (обработано, не удалено), инцидентов у него столько же, сколько у
 того же события набора в других пачках.
-Код выхода: 0 — потерь, повторов и ошибок приёма нет, 1 — есть, 2 — лавин не найдено. Последняя строка — «ИТОГ burst_stats: …»."""
+Код выхода: 0 — потерь, повторов и ошибок приёма нет, 1 — есть, 2 — лавин не найдено или запрос к базе не удался. Последняя строка — «ИТОГ burst_stats: …»."""
 import glob, json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import standenv as env
@@ -17,8 +17,7 @@ pct = lambda a, p: round(a[min(len(a) - 1, int(len(a) * p))]) if a else None
 
 
 def sql(q):
-    return [l.split("|") for l in subprocess.run(env.psql() + ["-AtF|", "-c", q],
-                                                  capture_output=True, text=True).stdout.split("\n") if l]
+    return env.rows(q, "burst_stats")  # упавший запрос — код 2 и «ИТОГ … не проверено»
 
 
 log = [json.loads(l) for l in open(os.path.join(OUT, "log.jsonl")) if l.endswith("}\n")]

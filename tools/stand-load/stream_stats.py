@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Поток событий после прогона load_ops.py: задержка от подачи пачки эмулятором до incident.created у каждого оператора,
 потерянные и повторные. Запуск: python3 -I stream_stats.py <каталог прогона>. Итог — stream.json рядом и строка в stdout.
-Код выхода: 0 — потерь и повторов нет, 1 — есть, 2 — доставок нет. Последняя строка — «ИТОГ stream_stats: …».
+Код выхода: 0 — потерь и повторов нет, 1 — есть, 2 — доставок нет или запрос к базе не удался. Последняя строка — «ИТОГ stream_stats: …».
 Инциденты пачки — из imdb по event_guid = uuid5(eventGuid набора, метка). Последние 15 с прогона не считаются потерянными."""
 import json, os, subprocess, sys, uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -19,9 +19,8 @@ inc2t = {}
 for e in emits:
     g = {str(uuid.uuid5(uuid.UUID(x), e["label"])) for x in evs}
     q = "select guid from incidents where event_guid in (%s)" % ",".join("'%s'" % x for x in g)
-    rows = subprocess.run(env.psql() + ["-Atc", q], capture_output=True, text=True).stdout.split()
-    for r in rows:
-        inc2t[r] = e["t0"]
+    for r in env.rows(q, "stream_stats"):  # упавший запрос — код 2, а не сужение ожидаемого набора
+        inc2t[r[0]] = e["t0"]
 got = Counter((r["who"], r["inc"]) for r in recv)
 lat = sorted(r["t"] - inc2t[r["inc"]] for r in recv if r["inc"] in inc2t)
 first = {}

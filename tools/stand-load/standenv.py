@@ -103,6 +103,25 @@ def psql(user="im", db="imdb", stdin=False):
     return ["psql", "-d", dsn]
 
 
+def rows(q, tool, stdin=False, sep="|"):
+    """Запрос к imdb для сверки: строки ответа, разбитые по sep. Запрос не удался (нет контейнера или строки подключения,
+    ошибка psql) — сверка не может проверить: строка «ИТОГ <tool>: не проверено (…)» и код 2. Пустой ответ на
+    упавший запрос не должен превращаться в «нарушение» (код 1) или в сужение проверяемого набора."""
+    try:
+        cmd = psql(stdin=stdin) + ["-v", "ON_ERROR_STOP=1", "-At", "-F", sep]
+        r = subprocess.run(cmd + ([] if stdin else ["-c", q]), input=(q + ";") if stdin else None,
+                           capture_output=True, text=True)
+        err = r.stderr.strip() if r.returncode else ""
+    except SystemExit as e:
+        err = str(e.code)
+    except OSError as e:
+        err = repr(e)
+    if err:
+        print("ИТОГ %s: не проверено (запрос к базе не удался: %s)" % (tool, " ".join(err.split())[:300]), flush=True)
+        sys.exit(2)
+    return [l.split(sep) for l in r.stdout.strip().splitlines() if l]
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["--sh"]:
         for k, v in EXPORTS.items():

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Сверка после прогона load_ops.py (N операторов, расширение verify.py): что видели операторы (log.jsonl) против базы стенда (imdb).
 
-Запуск: python3 -I verify_ops.py <каталог прогона> [--failover]. Строки "OK|FAIL <что>", код выхода 0 — всё прошло, 1 — есть FAIL; последняя строка — «ИТОГ verify_ops: …».
+Запуск: python3 -I verify_ops.py <каталог прогона> [--failover]. Строки "OK|FAIL <что>", код выхода 0 — всё прошло, 1 — есть FAIL, 2 — запрос к базе не удался (не проверено); последняя строка — «ИТОГ verify_ops: …».
 Проверяет:
  1. Ни одного 5xx и сетевого сбоя у запросов операторов.
  2. Гонки: ни разу не было двух успехов на один и тот же переход одного инцидента.
@@ -45,9 +45,8 @@ def check(what, ok):
 
 def sql(q):
     # запрос — через stdin: длинный список guid не помещается в аргументы (E2BIG, 2026-11-12)
-    r = subprocess.run(env.psql(stdin=True) + ["-AtF", "|"], input=q + ";",
-                       capture_output=True, text=True)
-    return [l.split("|") for l in r.stdout.strip().splitlines() if l]
+    # упавший запрос — код 2 и «ИТОГ … не проверено», не FAIL (standenv.rows)
+    return env.rows(q, "verify_ops", stdin=True)
 
 
 ids = json.load(open(os.path.join(OUT, "ids.json")))
