@@ -40,7 +40,7 @@ with open(os.path.join(OUT, "samples.jsonl"), "a") as fo:
         pid, s = srv()
         r = subprocess.run(env.psql() + ["-Atc", Q], capture_output=True, text=True).stdout.strip()
         parts = r.rsplit("|", 1)[0].split("|", 8) if r.count("|") >= 9 else r.split("|", 8)
-        rec = {"t": round(t, 2), "pid": pid, **s}
+        rec = {"t": round(t, 2), "pid": pid, "load1": float(open("/proc/loadavg").read().split()[0]), **s}
         if prev and s and prev[1].get("cpu_ticks") is not None:
             rec["cpu_cores"] = round((s["cpu_ticks"] - prev[1]["cpu_ticks"]) / TCK / (t - prev[0]), 2)
         if len(parts) == 9:

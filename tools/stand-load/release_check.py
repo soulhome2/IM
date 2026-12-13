@@ -235,6 +235,25 @@ def corrupt(kind, d):
 
 # ---------- фазы ----------
 
+def loadavg_stats(d):
+    """Load average (1 мин) стенда за фазу из samples.jsonl: по одному значению на минуту (последнее в минуте), медиана и пик."""
+    by_min = {}
+    t0 = None
+    try:
+        for l in open(os.path.join(d, "samples.jsonl")):
+            r = json.loads(l)
+            if "load1" in r:
+                t0 = r["t"] if t0 is None else t0
+                by_min[int((r["t"] - t0) // 60)] = r["load1"]
+    except (OSError, ValueError):
+        return None
+    v = [by_min[k] for k in sorted(by_min)]
+    if not v:
+        return None
+    sv = sorted(v)
+    return {"per_minute": v, "median": sv[len(sv) // 2] if len(sv) % 2 else round((sv[len(sv) // 2 - 1] + sv[len(sv) // 2]) / 2, 2), "max": sv[-1]}
+
+
 def load_phase(name, d, minutes, prof, burst=None, failover=None):
     """Нагрузка load_ops.py в каталоге d (относительно OUT_DIR), лавина и падение лидера по ходу. Возвращает полный путь."""
     full = os.path.join(env.OUT_DIR, d)
@@ -284,6 +303,7 @@ def load_phase(name, d, minutes, prof, burst=None, failover=None):
     if rc != 0 or not os.path.exists(os.path.join(full, "summary.json")):
         raise Prep("%s: load_ops.py не отработал (код %s): %s" % (name, rc, tail(out)))
     s = json.load(open(os.path.join(full, "summary.json")))
+    s["loadavg"] = loadavg_stats(full)
     step("%s: load_ops" % name, "ok", "операторов %d, %s мин, запросов %d, 5xx и сбоев сети %d, переходов %d"
          % (prof["operators"], minutes, s["requests"], s["errors_5xx_net"], s["transitions_ok"]),
          os.path.join(full, "summary.json"))
@@ -384,7 +404,8 @@ def main():
         d1, s1 = load_phase("нагрузка", os.path.join(LABEL, "load"), prof["load_min"], prof, burst=prof.get("burst"))
         res["load"] = {"dir": d1, "operators": prof["operators"], "minutes": prof["load_min"], "requests": s1["requests"],
                        "errors_5xx_net": s1["errors_5xx_net"], "transitions_ok": s1["transitions_ok"],
-                       "ops": {k: {"n": v["n"], "p50": v["p50"], "p95": v["p95"]} for k, v in s1["ops"].items()}}
+                       "ops": {k: {"n": v["n"], "p50": v["p50"], "p95": v["p95"]} for k, v in s1["ops"].items()},
+                       "loadavg": s1["loadavg"]}
         if res["corrupt"]:
             status("порча базы %s" % res["corrupt"])
             res["corrupt_detail"] = corrupt(res["corrupt"], d1)

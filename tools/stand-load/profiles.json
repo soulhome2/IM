@@ -1,5 +1,5 @@
 {
- "_описание": "Профили release_check.py (план 107). operators — операторов load-op-NN; every_s — секунд между пачками событий эмулятора; load_min — минут нагрузки до падения узла (по ней считается скорость); burst — лавина событий посреди нагрузки: at_min — на какой минуте, events — событий, seconds — за сколько секунд, procs — процессов отправки; nodes — процессов сервера (IM_LOAD_NODES сильнее); failover — фаза падения лидера (null — без неё): load_min — минут нагрузки фазы, first_kill_s — через сколько секунд от начала фазы штатно остановить лидера, second_kill_s — через сколько секунд после этого убить (SIGKILL) нового лидера, storm_start_s — когда начать повторы ключей (repeat_storm.py), storm_threads — потоков повторов. Числа черновые, подбираются в задаче 4.",
+ "_описание": "Профили release_check.py (план 107). operators — операторов load-op-NN; every_s — секунд между пачками событий эмулятора; load_min — минут нагрузки до падения узла (по ней считается скорость); burst — лавина событий посреди нагрузки: at_min — на какой минуте, events — событий, seconds — за сколько секунд, procs — процессов отправки; nodes — процессов сервера (IM_LOAD_NODES сильнее); failover — фаза падения лидера (null — без неё): load_min — минут нагрузки фазы, first_kill_s — через сколько секунд от начала фазы штатно остановить лидера, second_kill_s — через сколько секунд после этого убить (SIGKILL) нового лидера, storm_start_s — когда начать повторы ключей (repeat_storm.py), storm_threads — потоков повторов. Числа подобраны в задаче 4 (план 107): full — 15 операторов, медиана load average стенда в трёх прогонах 6–13 при 16 потоках (см. research/integration/load-2026-12-12-plan107.md).",
  "short": {
   "operators": 10, "every_s": 5, "load_min": 6,
   "burst": {"at_min": 3, "events": 1000, "seconds": 30, "procs": 4},
@@ -7,8 +7,8 @@
   "failover": null
  },
  "full": {
-  "operators": 30, "every_s": 5, "load_min": 30,
-  "burst": {"at_min": 15, "events": 5000, "seconds": 60, "procs": 8},
+  "operators": 15, "every_s": 5, "load_min": 40,
+  "burst": {"at_min": 20, "events": 5000, "seconds": 60, "procs": 8},
   "nodes": 5,
   "failover": {"load_min": 12, "first_kill_s": 240, "second_kill_s": 150, "storm_start_s": 60, "storm_threads": 8}
  }
