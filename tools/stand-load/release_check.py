@@ -10,13 +10,28 @@ repeat_storm.py) → сверки → откат базы → сервер сн�
 и при сбое, и по Ctrl-C.
 Профили — profiles.json рядом (другой файл — IM_LOAD_PROFILES). Итог — <IM_LOAD_OUT_DIR>/<метка>/report.md и result.json,
 метка по умолчанию release-<профиль>-<ГГГГММДД-ЧЧММ>.
-Код выхода: 0 — все сверки прошли; 1 — сверка нашла нарушение (потери, двойные действия, событие не дошло);
-2 — прогон не состоялся (нет IM_LOAD_DUMP, стенд недоступен, ошибка подготовки, сверка не смогла проверить, сбой).
-Пороги скорости (--baseline, --save-baseline) — задача 5 плана 107, пока флаги только принимаются.
+Код выхода: 0 — все сверки прошли и скорость не хуже эталона; 1 — сверка нашла нарушение (потери, двойные действия,
+событие не дошло) или скорость хуже эталона больше допуска; 2 — прогон не состоялся (нет IM_LOAD_DUMP, стенд недоступен,
+ошибка подготовки, сверка не смогла проверить, сбой), эталон несравним (другой профиль, числа профиля, число процессов
+сервера или отпечаток стенда)
+или эталона нет.
+Скорость (решения 6, 7 плана 107): сразу после отката базы снимается отпечаток стенда (ядра, память, версия PostgreSQL,
+размер базы — fingerprint()). Эталон — baselines/<отпечаток>/<профиль>.json рядом (другой файл — --baseline <файл>).
+По каждому действию фазы нагрузки, где замеров не меньше min_count и в эталоне, и сейчас, и по задержке события до
+оператора: p95 сейчас <= p95 эталона * (1 + tolerance) + margin_ms (thresholds.json рядом). Эталона нет или он
+несравним — прогон останавливается сразу после отпечатка, код 2 (первый прогон на стенде — с --save-baseline).
+--save-baseline: сравнить с эталоном, если он есть, и, если прогон прошёл (код 0), записать его эталоном для своего
+отпечатка и профиля.
+Каждый прошедший прогон с --save-baseline заменяет эталон: замедление чуть ниже порога становится новой точкой отсчёта,
+и замедления могут копиться от выпуска к выпуску — сохранять эталон только из прогона, которому доверяете.
+Несравнимый эталон (изменились числа профиля, число процессов сервера или отпечаток) --save-baseline не заменяет —
+будет код 2; старый файл удалить руками, затем сохранить заново.
 Нарушение сильнее ошибки: если одна сверка нашла нарушение (1), а другая не смогла проверить (2), итог — 1.
 Во время отката базы и возврата сервера в конце Ctrl-C и SIGTERM не действуют — стенд не остаётся без базы.
 IM_LOAD_CORRUPT=dup_action|drop_event|drop_burst_event — только для проверки самих сверок: портит базу после нагрузки
-(см. corrupt())."""
+(см. corrupt()).
+IM_LOAD_FAKE_DELAY_MS=<мс> — только для проверки порога скорости: load_ops.py прибавляет столько мс к замеру каждого
+запроса, скорость должна дать «не прошло». С --save-baseline эти две переменные несовместимы."""
 import argparse, datetime, hashlib, json, os, re, shutil, signal, socket, subprocess, sys, time, uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import standenv as env
@@ -25,6 +40,9 @@ HERE = env.HERE
 PY = [sys.executable or "python3", "-I"]
 MIN_FREE_GB = 5
 CORRUPT_KINDS = ("dup_action", "drop_event", "drop_burst_event")
+THRESHOLDS = os.path.join(HERE, "thresholds.json")
+BASELINES = os.path.join(HERE, "baselines")
+EVENT_LATENCY = (("stream_p95_ms", "задержка события (фон)"), ("burst_p95_ms", "задержка события (лавина)"))
 CHILDREN = []  # запущенные фоном процессы: при сбое и Ctrl-C — остановить до отката базы
 
 
@@ -176,6 +194,102 @@ def sha256(path):
         for b in iter(lambda: f.read(1 << 20), b""):
             h.update(b)
     return h.hexdigest()
+
+
+# ---------- скорость: отпечаток стенда, эталон, сравнение (решения 6, 7; R13, R14) ----------
+
+def pg_major(num):
+    """server_version_num → основная версия: 90624 → 9.6, 160004 → 16."""
+    n = int(num)
+    return "%d.%d" % (n // 10000, n // 100 % 100) if n < 100000 else str(n // 10000)
+
+
+def fingerprint():
+    """Отпечаток стенда — снимать сразу после отката базы, до нагрузки (R14). Ядра и память — машины, где идёт проверка
+    (на локальном стенде это и сервер, и база, и генератор); версия PostgreSQL — основная (9.6, 16): обновление внутри
+    основной версии отпечаток не меняет; размер базы — в целых ГиБ, обычным округлением: откат одного дампа даёт размер
+    с разбросом в мегабайты, а граница округления — на половине гигабайта. Точный размер — в db_bytes, для разбора."""
+    mem_kb = int(next(l.split()[1] for l in open("/proc/meminfo") if l.startswith("MemTotal:")))
+    row = sql("select current_setting('server_version_num'), pg_database_size(current_database())")[0]
+    fp = {"cores": os.cpu_count(), "memory_gb": round(mem_kb / 2**20), "postgres": pg_major(row[0]),
+          "db_gb": max(1, round(int(row[1]) / 2**30)), "db_bytes": int(row[1]), "memory_kb": mem_kb}
+    fp["key"] = "cpu%(cores)d-ram%(memory_gb)dg-pg%(postgres)s-db%(db_gb)dg" % fp
+    return fp
+
+
+def baseline_file(fp_key, profile):
+    return os.path.join(BASELINES, fp_key, profile + ".json")
+
+
+def incomparable(base, profile, prof_values, fp, nodes):
+    """Причины, по которым эталон нельзя сравнивать с прогоном (пустой список — можно). Процессов сервера в эталоне —
+    поле nodes, а если его нет — из чисел профиля (IM_LOAD_NODES тогда не задавался)."""
+    why = []
+    if base.get("profile") != profile:
+        why.append("профиль эталона %s, прогона %s" % (base.get("profile"), profile))
+    elif base.get("profile_values") != prof_values:
+        why.append("числа профиля %s изменились после эталона (эталон %s, сейчас %s)"
+                   % (profile, json.dumps(base.get("profile_values"), ensure_ascii=False), json.dumps(prof_values, ensure_ascii=False)))
+    bn = base.get("nodes", (base.get("profile_values") or {}).get("nodes"))
+    if bn != nodes:
+        why.append("процессов сервера в эталоне %s, сейчас %s (IM_LOAD_NODES)" % (bn, nodes))
+    bk = (base.get("fingerprint") or {}).get("key")
+    if bk != fp["key"]:
+        why.append("отпечаток стенда эталона %s, прогона %s" % (bk, fp["key"]))
+    return why
+
+
+def compare(load, base, thr):
+    """Сравнение скорости фазы нагрузки с эталоном. Возвращает (состояние ok|fail|error, строки, пропущенные действия).
+    Действие сравнивается, только если замеров не меньше min_count и в эталоне, и сейчас (R13); задержка события —
+    всегда: есть в одном прогоне и нет в другом — «нет данных», состояние error.
+    Действие, которое в эталоне шло часто (замеров не меньше 2 × min_count), а сейчас замеров меньше min_count или нет
+    вовсе, — «сравнить нельзя: замеров мало», состояние error (код 2): оно перестало выполняться, и молча пропустить его
+    нельзя. Порог 2 × min_count, а не min_count: у действий около границы число замеров само гуляет (queue:type в short —
+    15…50 замеров в прогонах одной сборки), с порогом min_count каждый чистый short давал бы код 2."""
+    tol, margin, minc = float(thr["tolerance"]), float(thr["margin_ms"]), int(thr["min_count"])
+    limit = lambda b: round(b * (1 + tol) + margin, 1)
+    rows, skipped = [], []
+    for k in sorted(set(base.get("ops") or {}) | set(load.get("ops") or {})):
+        b, c = (base.get("ops") or {}).get(k), (load.get("ops") or {}).get(k)
+        if b and b["n"] >= 2 * minc and (not c or c["n"] < minc):
+            rows.append({"what": k, "base": b["p95"], "base_n": b["n"], "cur": c and c["p95"], "cur_n": c["n"] if c else 0,
+                         "limit": None, "state": "error", "note": "сравнить нельзя: замеров мало"})
+            continue
+        if not b or not c or b["n"] < minc or c["n"] < minc:
+            skipped.append("%s (%s/%s)" % (k, b["n"] if b else 0, c["n"] if c else 0))
+            continue
+        lim = limit(b["p95"])
+        rows.append({"what": k, "base": b["p95"], "base_n": b["n"], "cur": c["p95"], "cur_n": c["n"], "limit": lim,
+                     "state": "ok" if c["p95"] <= lim else "fail"})
+    bl, cl = base.get("event_latency") or {}, load.get("event_latency") or {}
+    for k, name in EVENT_LATENCY:
+        b, c = bl.get(k), cl.get(k)
+        if b is None and c is None:
+            continue
+        if b is None or c is None:
+            rows.append({"what": name, "base": b, "cur": c, "limit": None, "state": "error", "note": "нет данных"})
+            continue
+        lim = limit(b)
+        rows.append({"what": name, "base": b, "cur": c, "limit": lim, "state": "ok" if c <= lim else "fail"})
+    st = [r["state"] for r in rows]
+    return ("fail" if "fail" in st else "error" if "error" in st or not rows else "ok"), rows, skipped
+
+
+def save_baseline(res, path):
+    ld = res["load"]
+    b = {"_описание": "Эталон скорости release_check.py (план 107): p95 по действиям фазы нагрузки и задержка события "
+                      "до оператора прогона, который прошёл. Пишется только флагом --save-baseline.",
+         "profile": res["profile"], "profile_values": res["profile_values"], "nodes": res["nodes"], "fingerprint": res["fingerprint"],
+         "server": {"name": res["server"]["name"], "sha256": res["server"]["sha256"]},
+         "date": res["finished"][:10], "label": res["label"], "started": res["started"],
+         "ops": ld["ops"], "event_latency": ld["event_latency"], "loadavg": ld.get("loadavg")}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(b, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    os.replace(tmp, path)
 
 
 # ---------- порча для проверки сверок (R4) ----------
@@ -345,8 +459,9 @@ def main():
     ap.add_argument("--profile", choices=["short", "full"], default="short")
     ap.add_argument("--skip-failover", action="store_true", help="без фазы падения лидера")
     ap.add_argument("--label", help="метка прогона (папка итога)")
-    ap.add_argument("--baseline", help="эталон скорости — задача 5, пока не сравнивается")
-    ap.add_argument("--save-baseline", action="store_true", help="сохранить эталон — задача 5, пока не делается")
+    ap.add_argument("--baseline", help="файл эталона скорости (по умолчанию baselines/<отпечаток>/<профиль>.json)")
+    ap.add_argument("--save-baseline", action="store_true",
+                    help="если прогон прошёл — записать его эталоном для своего отпечатка стенда и профиля")
     a = ap.parse_args()
     t_start = datetime.datetime.now()
     LABEL = a.label or "release-%s-%s" % (a.profile, t_start.strftime("%Y%m%d-%H%M"))
@@ -363,7 +478,9 @@ def main():
     pf = os.environ.get("IM_LOAD_PROFILES") or os.path.join(HERE, "profiles.json")
     res = {"label": LABEL, "profile": a.profile, "profiles_file": pf, "started": t_start.isoformat(timespec="seconds"),
            "dump": env.DUMP, "corrupt": os.environ.get("IM_LOAD_CORRUPT") or None,
-           "baseline": "сравнение скорости — задача 5, пока не сделано" if (a.baseline or a.save_baseline) else None}
+           "fake_delay_ms": float(os.environ.get("IM_LOAD_FAKE_DELAY_MS") or 0) or None,
+           "save_baseline": a.save_baseline, "baseline_saved": None,
+           "speed": {"state": "not_run", "text": "не проверялась: прогон не дошёл до сравнения"}}
     prof = None
     touched = False  # база или сервер уже тронуты — в конце откатить
     interrupted = False
@@ -373,6 +490,14 @@ def main():
             n = int(os.environ.get("IM_LOAD_NODES") or prof.get("nodes") or 5)
             fo = prof.get("failover") if not a.skip_failover else None
             res.update({"profile_values": prof, "nodes": n, "failover": bool(fo)})
+            thr = json.load(open(THRESHOLDS)).get(a.profile)
+            if not thr:
+                raise Prep("в %s нет допусков профиля %s" % (THRESHOLDS, a.profile))
+            res["thresholds"] = {k: thr[k] for k in ("tolerance", "margin_ms", "min_count")}
+            if a.save_baseline and (res["fake_delay_ms"] or res["corrupt"]):
+                raise Prep("--save-baseline нельзя вместе с IM_LOAD_FAKE_DELAY_MS или IM_LOAD_CORRUPT — эталон был бы испорчен")
+            if a.baseline and not os.path.isfile(os.path.expanduser(a.baseline)):
+                raise Prep("нет файла эталона --baseline %s" % a.baseline)
             if res["corrupt"] and res["corrupt"] not in CORRUPT_KINDS:
                 raise Prep("IM_LOAD_CORRUPT=%s: знаю только %s" % (res["corrupt"], ", ".join(CORRUPT_KINDS)))
             if fo and n < 3:
@@ -388,6 +513,24 @@ def main():
             touched = True
             stop_server()
             step("откат базы до", "ok", restore(os.path.join(out, "restore-before.log")), env.DUMP)
+            fp = res["fingerprint"] = fingerprint()
+            step("отпечаток стенда", "info", "%s (база %d байт)" % (fp["key"], fp["db_bytes"]))
+            bfile = os.path.abspath(os.path.expanduser(a.baseline)) if a.baseline else baseline_file(fp["key"], a.profile)
+            base = None
+            if os.path.isfile(bfile):
+                base = json.load(open(bfile))
+                why = incomparable(base, a.profile, prof, fp, n)
+                res["speed"] = {"state": "incomparable", "baseline_file": bfile, "why": why,
+                                "text": "несравнимо: " + "; ".join(why)} if why else \
+                               {"state": "pending", "baseline_file": bfile, "text": "эталон найден, сравнение после нагрузки"}
+                if why:
+                    raise Prep("эталон скорости несравним: %s (%s)" % ("; ".join(why), bfile))
+            elif a.save_baseline:
+                res["speed"] = {"state": "no_baseline", "baseline_file": None,
+                                "text": "не проверялась, эталона нет (%s); если прогон пройдёт, он станет эталоном" % bfile}
+            else:
+                res["speed"] = {"state": "no_baseline", "baseline_file": None, "text": "не проверялась, эталона нет (%s)" % bfile}
+                raise Prep("эталона скорости нет: %s — первый прогон на этом стенде и профиле — с --save-baseline" % bfile)
             status("кластер из %d процессов" % n)
             step("сервер", "ok", cluster(n, os.path.join(out, "cluster.log"), {"IM_LOG_LEVEL": "info"}) +
                  ", порты %s" % ",".join(map(str, ports(n))), os.path.join(out, "cluster.log"))
@@ -425,6 +568,18 @@ def main():
         except (OSError, ValueError, KeyError, IndexError):
             lat["burst_p95_ms"] = None
         res["load"]["event_latency"] = lat
+        if base is None:
+            step("скорость", "info", res["speed"]["text"])
+        else:
+            st, rows, skipped = compare(res["load"], base, thr)
+            bad = [r for r in rows if r["state"] != "ok"]
+            res["speed"] = {"state": st, "baseline_file": bfile, "rows": rows, "skipped": skipped,
+                            "baseline": {k: base.get(k) for k in ("label", "date", "server")},
+                            "text": "сравнено %d, хуже порога %d, сравнить нельзя (нет данных или замеров мало) %d" % (
+                                len(rows), sum(r["state"] == "fail" for r in rows), sum(r["state"] == "error" for r in rows))}
+            step("скорость", st, res["speed"]["text"] + "".join(
+                "; %s %s > %s" % (r["what"], r["cur"], r["limit"]) if r["state"] == "fail" else "; %s — %s" % (r["what"], r.get("note", "нет данных"))
+                for r in bad[:5]) + ("; …" if len(bad) > 5 else ""), bfile)
 
         # фаза 2: падение лидера с повторами ключей — только правильность
         if fo:
@@ -469,9 +624,22 @@ def main():
     fails = [s for s in STEPS if s["state"] == "fail"]
     errors = [s for s in STEPS if s["state"] == "error"]
     code = 1 if fails else 2 if errors else 0
+    if a.save_baseline:
+        if code == 0 and res.get("load") and res.get("fingerprint"):
+            res["baseline_saved"] = baseline_file(res["fingerprint"]["key"], a.profile)
+        else:
+            res["baseline_not_saved"] = "эталон не записан: прогон не прошёл (код %d)" % code
     res.update({"finished": datetime.datetime.now().isoformat(timespec="seconds"), "exit_code": code,
                 "verdict": {0: "прошло", 1: "не прошло", 2: "не состоялся"}[code], "interrupted": interrupted,
                 "checks": CHECKS, "steps": STEPS})
+    if res["baseline_saved"]:
+        try:
+            save_baseline(res, res["baseline_saved"])
+        except (OSError, KeyError, TypeError) as e:
+            res["baseline_saved"] = None
+            res["baseline_not_saved"] = "эталон не записан: %r" % e
+            res.update({"exit_code": 2, "verdict": "не состоялся"})
+            code = 2
     json.dump(res, open(os.path.join(out, "result.json"), "w"), ensure_ascii=False, indent=1)
     write_report(res, out)
     status("готово: %s, код %d, %s" % (res["verdict"], code, os.path.join(out, "report.md")))
@@ -479,11 +647,49 @@ def main():
     return code
 
 
+def speed_section(res):
+    """Раздел «Скорость» отчёта: эталон, допуски, таблица «действие / эталон / сейчас / порог / итог»."""
+    sp = res.get("speed") or {}
+    mark = {"ok": "прошло", "fail": "НЕ ПРОШЛО", "error": "сравнить нельзя"}
+    head = {"ok": "не хуже эталона", "fail": "НЕ ПРОШЛО — хуже эталона больше допуска", "error": "не проверена — нет данных или действие почти перестало выполняться",
+            "incomparable": "несравнимо", "no_baseline": "не проверялась, эталона нет", "pending": "не проверялась",
+            "not_run": "не проверялась"}
+    L = ["", "## Скорость", "", "**%s.** %s." % (head.get(sp.get("state"), sp.get("state")), sp.get("text"))]
+    thr = res.get("thresholds")
+    if thr:
+        L.append("Порог: p95 сейчас ≤ p95 эталона × (1 + %s) + %s мс; действие сравнивается, если замеров не меньше %s "
+                 "и в эталоне, и сейчас; задержка события — всегда (thresholds.json, профиль %s). Действие, у которого в "
+                 "эталоне замеров не меньше %s, а сейчас меньше %s, — «сравнить нельзя: замеров мало» (код 2)."
+                 % (thr["tolerance"], thr["margin_ms"], thr["min_count"], res["profile"], 2 * thr["min_count"], thr["min_count"]))
+    if sp.get("baseline_file"):
+        b = sp.get("baseline") or {}
+        srv = b.get("server") or {}
+        L.append("Эталон: `%s`%s." % (sp["baseline_file"], ", прогон %s от %s, сервер `%s` (sha256 %s…)" % (
+            b.get("label"), b.get("date"), srv.get("name"), (srv.get("sha256") or "")[:12]) if b else ""))
+    if sp.get("rows"):
+        L += ["", "| Действие | Эталон p95, мс (замеров) | Сейчас p95, мс (замеров) | Порог, мс | Итог |", "|---|---|---|---|---|"]
+        for r in sp["rows"]:
+            v_ = lambda v: "—" if v is None else v
+            n = lambda v, k: "%s (%s)" % (v_(v), r[k]) if k in r else "%s" % v_(v)
+            L.append("| %s | %s | %s | %s | %s |" % (r["what"], n(r["base"], "base_n"), n(r["cur"], "cur_n"), v_(r["limit"]),
+                                                     r.get("note") or mark[r["state"]]))
+    if sp.get("skipped"):
+        L += ["", "Не сравнивались (замеров меньше порога; эталон/сейчас): %s." % ", ".join(sp["skipped"])]
+    if res.get("baseline_saved"):
+        L += ["", "Эталон записан: `%s`." % res["baseline_saved"]]
+    elif res.get("baseline_not_saved"):
+        L += ["", res["baseline_not_saved"] + "."]
+    return L
+
+
 def write_report(res, out):
     mark = {"ok": "прошло", "fail": "НЕ ПРОШЛО", "error": "не проверено / сбой", "skip": "пропущено", "info": "—"}
     L = ["# Проверка выпуска %s" % res["label"], ""]
-    why = {0: "все сверки прошли", 1: "сверка нашла нарушение (нарушение сильнее ошибки: 1, даже если другая сверка не смогла проверить)",
-           2: "прогон не состоялся или сверка не смогла проверить"}
+    why = {0: "все сверки прошли, скорость не хуже эталона" if (res.get("speed") or {}).get("state") == "ok"
+              else "все сверки прошли; скорость — %s" % (res.get("speed") or {}).get("text"),
+           1: "сверка нашла нарушение или скорость хуже эталона больше допуска (нарушение сильнее ошибки: 1, даже если "
+              "другая проверка не смогла проверить)",
+           2: "прогон не состоялся, сверка не смогла проверить, эталон несравним или эталона нет"}
     L.append("**Итог: %s** (код %d) — %s." % (res["verdict"], res["exit_code"], why[res["exit_code"]]))
     bad = [s for s in res["steps"] if s["state"] in ("fail", "error")]
     for s in bad:
@@ -492,6 +698,9 @@ def write_report(res, out):
     if res.get("corrupt"):
         L += ["> Включена порча базы для проверки сверок: IM_LOAD_CORRUPT=%s. %s" % (res["corrupt"], res.get("corrupt_detail") or "Порча не применена."),
               "> Это не настоящий прогон выпуска: нарушение подстроено нарочно.", ""]
+    if res.get("fake_delay_ms"):
+        L += ["> Включена искусственная задержка IM_LOAD_FAKE_DELAY_MS=%g: к замеру каждого запроса оператора прибавлено "
+              "%g мс. Это проверка порога скорости, не настоящий прогон выпуска." % (res["fake_delay_ms"], res["fake_delay_ms"]), ""]
     pv = res.get("profile_values") or {}
     srv = res.get("server") or {}
     L.append("Профиль `%s` (%s): операторов %s, нагрузка %s мин, лавина %s, процессов сервера %s, падение лидера — %s. "
@@ -500,15 +709,18 @@ def write_report(res, out):
                  ("%(events)s событий за %(seconds)s с на %(at_min)s-й минуте" % pv["burst"]) if pv.get("burst") else "нет",
                  res.get("nodes"), "да" if res.get("failover") else "нет", srv.get("name"), (srv.get("sha256") or "")[:12],
                  res["started"], res["finished"]))
-    if res.get("baseline"):
-        L.append("Сравнение скорости с эталоном: %s." % res["baseline"])
+    fp = res.get("fingerprint")
+    if fp:
+        L.append("Отпечаток стенда `%s`: ядер %s, памяти %s ГиБ, PostgreSQL %s, база %s ГиБ (%s байт после отката)." % (
+            fp["key"], fp["cores"], fp["memory_gb"], fp["postgres"], fp["db_gb"], fp["db_bytes"]))
     L += ["", "| Шаг | Итог | Подробности | Файл |", "|---|---|---|---|"]
     for s in res["steps"]:
         L.append("| %s | %s | %s | %s |" % (s["step"], mark[s["state"]], s["detail"].replace("|", "/").replace("\n", " "),
                                            s["path"] and "`%s`" % s["path"]))
+    L += speed_section(res)
     ld = res.get("load")
     if ld:
-        L += ["", "Скорость фазы нагрузки (до падения узла), мс — для сравнения с эталоном в задаче 5:", "",
+        L += ["", "Все замеры фазы нагрузки (до падения узла), мс:", "",
               "| Действие | Число | p50 | p95 |", "|---|---|---|---|"]
         for k, v in ld["ops"].items():
             L.append("| %s | %d | %s | %s |" % (k, v["n"], v["p50"], v["p95"]))

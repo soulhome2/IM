@@ -9,6 +9,9 @@
 
 Оператор — три потока: цикл действий (паузы 0,5–3 с), heartbeat раз в 15 с, поток SSE.
 Соединения keep-alive, как у браузера. Токен перевыпускается входом раз в 4 мин.
+IM_LOAD_FAKE_DELAY_MS — только для проверки порога скорости release_check.py (план 107): к замеренному времени каждого
+запроса оператора (и входа) прибавляется столько мс, p95 действий растёт, нагрузка на сервер не меняется. Задержку
+события до оператора не трогает. В настоящих прогонах не задавать.
 """
 import uuid
 import http.client, json, os, random, ssl, subprocess, sys, threading, time, urllib.parse, statistics
@@ -37,6 +40,7 @@ SORTS = ["priority_then_oldest", "priority_then_newest", "oldest_first", "reacti
 RELOAD = os.environ.get("RELOAD", "none")  # none | every (старый клиент) | throttle (Р-4, bff3e88) | stream (план 84)
 assert RELOAD in ("none", "every", "throttle", "stream"), RELOAD
 OPBASE = int(os.environ.get("OPBASE", "0"))  # план 86: процесс берёт операторов OPBASE+1 … OPBASE+N
+FAKE_DELAY_MS = float(os.environ.get("IM_LOAD_FAKE_DELAY_MS") or 0)  # только для проверки порога скорости, см. выше
 IDEMP = os.environ.get("IDEMP") == "1"  # план 99, этап 2: у каждого перехода свой idempotencyKey (тело запроса)
 NOEMIT = os.environ.get("NOEMIT") == "1"  # план 86: без своего потока событий и гонок — их даёт один процесс
 WORDS = ["стекл", "дым", "вход", "Гардероб", "пожар", "предмет", "СИЗ", "камера"]
@@ -83,7 +87,7 @@ class Op:
             code, raw = -1, str(e).encode()
         finally:
             c.close()
-        log({"who": self.who, "op": "login", "code": code, "ms": round((time.time() - t0) * 1000, 1), "bytes": len(raw)})
+        log({"who": self.who, "op": "login", "code": code, "ms": round((time.time() - t0) * 1000 + FAKE_DELAY_MS, 1), "bytes": len(raw)})
         if code == 200:
             self.tok = json.loads(raw)["accessToken"]
             self.tok_at = time.time()
@@ -125,7 +129,7 @@ class Op:
                 if not reused or attempt:
                     break
                 retried = 1
-        ms = (time.time() - t0) * 1000
+        ms = (time.time() - t0) * 1000 + FAKE_DELAY_MS
         try:
             js = json.loads(raw) if raw else None
         except ValueError:
@@ -590,6 +594,7 @@ def summary():
          "err_4xx_unexpected": sum(1 for r in reqs if 400 <= r["code"] < 500 and r["code"] not in (409, 412, 422) and r["op"] != "card:media"),
          "retries": sum(1 for r in reqs if r.get("retry")),
          "reload_mode": RELOAD,
+         "fake_delay_ms": FAKE_DELAY_MS,
          "reloads_per_op_min": {o.who: round(o.reloads / max(MINUTES, 1e-9), 1) for o in OPS},
          "transitions_ok": sum(1 for r in recs if r["op"] == "outcome" and r["code"] == 200), "ops": ops}
     json.dump(s, open(os.path.join(OUT, "summary.json"), "w"), ensure_ascii=False, indent=1)
